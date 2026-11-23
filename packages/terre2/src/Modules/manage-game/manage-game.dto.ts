@@ -153,3 +153,26 @@ export class SetFlowchartDto {
   @ApiProperty({ description: 'The flowchart content in JSON format' })
   flowchartContent: string;
 }
+
+/**
+ * 一个衍生版引擎的目录信息。
+ *
+ * 0.2.0 起引擎目录名不再携带版本号（保证覆盖解压后路径稳定），
+ * 因此真实版本以引擎自带的 webgal-engine.json 为准。
+ */
+export class DerivativeEngineInfoDto {
+  @ApiProperty({ description: 'The directory name of the derivative engine' })
+  dir: string;
+
+  @ApiProperty({
+    description: 'The engine version declared in webgal-engine.json',
+    required: false,
+  })
+  version?: string;
+
+  @ApiProperty({
+    description: 'The engine id declared in webgal-engine.json',
+    required: false,
+  })
+  id?: string;
+}

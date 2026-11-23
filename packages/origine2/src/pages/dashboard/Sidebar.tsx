@@ -17,6 +17,7 @@ import useSWR from "swr";
 import {api} from "@/api";
 import {CreateGameDto, GameInfoDto} from "@/api/Api";
 import normalizeFileName from "@/utils/normalizeFileName";
+import {engineDisplayName, engineFamily, pickNewestEngine} from "@/utils/derivativeEngine";
 import { config } from "@/config/mygo";
 
 interface ISidebarProps {
@@ -45,18 +46,18 @@ export default function Sidebar(props: ISidebarProps) {
   // 可用的衍生版
   const derivativeEnginesResp = useSWR('derivativeEngines', async () => {
     const resp = await api.manageGameControllerGetDerivativeEngines();
-    return resp.data as unknown as string[];
+    return resp.data;
   });
 
   useEffect(() => {
     if (derivativeUserSet.current) return;
-	const llEngines = derivativeEnginesResp.data?.filter((e) => e.toLocaleLowerCase().includes('lovelive')) || [];
-    const mygoEngines = derivativeEnginesResp.data?.filter((e) => e.toLocaleLowerCase().includes('mygo')) || [];
-    if (llEngines[0]) {
-      setDerivative(getMaxVersionFromString(llEngines));
-    } else if (mygoEngines[0]) {
-      const theMygoEngine = getMaxVersionFromString(mygoEngines);
-      setDerivative(theMygoEngine);
+    const engines = derivativeEnginesResp.data ?? [];
+    const llEngines = engines.filter((e) => engineFamily(e) === 'lovelive');
+    const mygoEngines = engines.filter((e) => engineFamily(e) === 'mygo');
+    if (llEngines.length) {
+      setDerivative(pickNewestEngine(llEngines));
+    } else if (mygoEngines.length) {
+      setDerivative(pickNewestEngine(mygoEngines));
     }
   }, [derivativeEnginesResp.data]);
 
@@ -86,7 +87,8 @@ export default function Sidebar(props: ISidebarProps) {
 
   const getDerivativeDisplayName = (val: string | undefined): string => {
     if (!val) return t`WebGAL Standard`;
-    return val;
+    const engine = derivativeEnginesResp.data?.find((e) => e.dir === val);
+    return engine ? engineDisplayName(engine) : val;
   };
 
   const selector = <Dropdown value={getDerivativeDisplayName(derivative)}
@@ -96,7 +98,7 @@ export default function Sidebar(props: ISidebarProps) {
     }}>
     <Option key="default-engine" value={DEFAULT_OPTION}>{t`WebGAL Standard`}</Option>
     {(derivativeEnginesResp.data ?? []).map(e =>
-      <Option key={e} value={e}>{e}</Option>
+      <Option key={e.dir} value={e.dir}>{getDerivativeDisplayName(e.dir)}</Option>
     )}
   </Dropdown>;
 
@@ -248,3 +250,4 @@ export const getMaxVersionFromString = (versions: string[]) => {
   const maxVersionString = `${maxVersion.major}.${maxVersion.minor}.${maxVersion.patch}`;
   return versions.find(v => v.includes(maxVersionString)) || versions[0];
 };
+

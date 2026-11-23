@@ -468,6 +468,71 @@
         ]
       }
     },
+    "/api/manageGame/updateGltfResourceCatalog": {
+      "post": {
+        "operationId": "GltfController_updateGltfResourceCatalog",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manage Game"
+        ]
+      }
+    },
+    "/api/manageGame/gltfCatalogSession": {
+      "get": {
+        "operationId": "GltfController_gltfCatalogSession",
+        "parameters": [
+          {
+            "name": "gameName",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manage Game"
+        ]
+      }
+    },
+    "/api/manageGame/browseGltfModels": {
+      "post": {
+        "operationId": "GltfController_browseGltfModels",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manage Game"
+        ]
+      }
+    },
+    "/api/manageGame/selectGltfModel": {
+      "post": {
+        "operationId": "GltfController_selectGltfModel",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Manage Game"
+        ]
+      }
+    },
     "/api/manageGame/gameList": {
       "get": {
         "operationId": "ManageGameController_getGameList",
@@ -551,7 +616,17 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Returns a list of directories representing available derivative engines."
+            "description": "Returns derivative engines with their directory names and declared versions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DerivativeEngineInfoDto"
+                  }
+                }
+              }
+            }
           }
         },
         "tags": [
@@ -1920,6 +1995,26 @@
         "required": [
           "gameName",
           "gameDir"
+        ]
+      },
+      "DerivativeEngineInfoDto": {
+        "type": "object",
+        "properties": {
+          "dir": {
+            "type": "string",
+            "description": "The directory name of the derivative engine"
+          },
+          "version": {
+            "type": "string",
+            "description": "The engine version declared in webgal-engine.json"
+          },
+          "id": {
+            "type": "string",
+            "description": "The engine id declared in webgal-engine.json"
+          }
+        },
+        "required": [
+          "dir"
         ]
       },
       "EditFileNameDto": {

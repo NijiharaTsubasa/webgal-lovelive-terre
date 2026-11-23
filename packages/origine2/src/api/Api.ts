@@ -178,6 +178,15 @@ export interface CreateGameDto {
   ignoreTemplate?: boolean;
 }
 
+export interface DerivativeEngineInfoDto {
+  /** The directory name of the derivative engine */
+  dir: string;
+  /** The engine version declared in webgal-engine.json */
+  version?: string;
+  /** The engine id declared in webgal-engine.json */
+  id?: string;
+}
+
 export interface EditFileNameDto {
   /** The path to the file to be renamed */
   path: string;
@@ -828,6 +837,68 @@ export class Api<
      * No description
      *
      * @tags Manage Game
+     * @name GltfControllerUpdateGltfResourceCatalog
+     * @request POST:/api/manageGame/updateGltfResourceCatalog
+     */
+    gltfControllerUpdateGltfResourceCatalog: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/manageGame/updateGltfResourceCatalog`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Manage Game
+     * @name GltfControllerGltfCatalogSession
+     * @request GET:/api/manageGame/gltfCatalogSession
+     */
+    gltfControllerGltfCatalogSession: (
+      query: {
+        gameName: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<void, any>({
+        path: `/api/manageGame/gltfCatalogSession`,
+        method: "GET",
+        query: query,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Manage Game
+     * @name GltfControllerBrowseGltfModels
+     * @request POST:/api/manageGame/browseGltfModels
+     */
+    gltfControllerBrowseGltfModels: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/manageGame/browseGltfModels`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Manage Game
+     * @name GltfControllerSelectGltfModel
+     * @request POST:/api/manageGame/selectGltfModel
+     */
+    gltfControllerSelectGltfModel: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/manageGame/selectGltfModel`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Manage Game
      * @name ManageGameControllerGetGameList
      * @summary Retrieve game list
      * @request GET:/api/manageGame/gameList
@@ -887,9 +958,10 @@ export class Api<
      * @request GET:/api/manageGame/derivativeEngines
      */
     manageGameControllerGetDerivativeEngines: (params: RequestParams = {}) =>
-      this.request<void, any>({
+      this.request<DerivativeEngineInfoDto[], any>({
         path: `/api/manageGame/derivativeEngines`,
         method: "GET",
+        format: "json",
         ...params,
       }),
 

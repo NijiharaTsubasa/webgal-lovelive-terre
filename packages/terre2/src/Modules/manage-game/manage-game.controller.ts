@@ -18,6 +18,7 @@ import { ManageGameService } from './manage-game.service';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -28,6 +29,7 @@ import {
   CreateNewSceneDto,
   DeleteDto,
   DeleteFileDto,
+  DerivativeEngineInfoDto,
   EditFileNameDto,
   EditSceneDto,
   EditTextFileDto,
@@ -95,18 +97,41 @@ export class ManageGameController {
 
   @Get('derivativeEngines')
   @ApiOperation({ summary: 'Retrieve Derivative Engines' }) // <-- Provide a summary description of the endpoint's purpose
-  @ApiResponse({
-    status: 200,
+  @ApiOkResponse({
     description:
-      'Returns a list of directories representing available derivative engines.',
-  }) // <-- Describe the response and status code of this endpoint
-  async getDerivativeEngines() {
+      'Returns derivative engines with their directory names and declared versions.',
+    type: [DerivativeEngineInfoDto],
+  })
+  async getDerivativeEngines(): Promise<DerivativeEngineInfoDto[]> {
     const path = UserDataService.getDerivativeEngineRoot();
     if (!(await this.webgalFs.existsDir(path))) {
       await this.webgalFs.mkdir(path, '');
     }
     const readDirResult = await this.webgalFs.getDirInfo(path);
-    return readDirResult.filter((e) => e.isDir).map((e) => e.name);
+    const engines: DerivativeEngineInfoDto[] = [];
+    for (const entry of readDirResult.filter((e) => e.isDir)) {
+      // 目录名不再携带版本号，真实版本以引擎自带的 webgal-engine.json 为准。
+      const engine: DerivativeEngineInfoDto = { dir: entry.name };
+      try {
+        const raw = String(
+          await this.webgalFs.readTextFile(
+            `${path}/${entry.name}/webgal-engine.json`,
+          ),
+        );
+        // readTextFile 在文件缺失时返回占位字符串而不是抛错。
+        if (raw !== 'file not exist') {
+          const metadata = JSON.parse(raw.replace(/^\uFEFF/, ''));
+          if (typeof metadata?.version === 'string') {
+            engine.version = metadata.version;
+          }
+          if (typeof metadata?.id === 'string') engine.id = metadata.id;
+        }
+      } catch {
+        // 缺少或无法解析元数据时仍保留目录，只是没有版本信息。
+      }
+      engines.push(engine);
+    }
+    return engines;
   }
 
   @Get('openGameAssetsDict/:gameName') // <-- Define the route parameter using :gameName
