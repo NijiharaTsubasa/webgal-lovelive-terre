@@ -44,6 +44,8 @@ export enum commandType {
   return = 35,
   setLighting = 9001,
   setCamera = 9002,
+  setHandheld = 9011,
+  setWind = 9012,
 }
 
 export function markdown(content: string): MarkupContent {

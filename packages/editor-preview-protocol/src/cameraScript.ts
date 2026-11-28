@@ -1,5 +1,7 @@
 const cameraHead = /^[^\S\r\n]*setCamera[^\S\r\n]*:[^\S\r\n]*/;
 const lightingHead = /^[^\S\r\n]*setLighting[^\S\r\n]*:[^\S\r\n]*/;
+const handheldHead = /^[^\S\r\n]*setHandheld[^\S\r\n]*:[^\S\r\n]*/;
+const windHead = /^[^\S\r\n]*setWind[^\S\r\n]*:[^\S\r\n]*/;
 const nextCommand = /^[^\S\r\n]*[A-Za-z_][\w]*[^\S\r\n]*:/;
 
 interface CameraPayload {
@@ -15,6 +17,21 @@ export function cameraPayload(line: string): CameraPayload | undefined {
 export function lightingPayload(line: string): CameraPayload | undefined {
   return jsonPayload(line, lightingHead);
 }
+
+export function handheldPayload(line: string): CameraPayload | undefined {
+  return jsonPayload(line, handheldHead);
+}
+
+export function windPayload(line: string): CameraPayload | undefined {
+  return jsonPayload(line, windHead);
+}
+
+const structuredCommands = [
+  { command: 'setCamera', head: cameraHead, lineLimit: 256, maxSize: Infinity },
+  { command: 'setLighting', head: lightingHead, lineLimit: 4096, maxSize: 1024 * 1024 },
+  { command: 'setHandheld', head: handheldHead, lineLimit: 256, maxSize: Infinity },
+  { command: 'setWind', head: windHead, lineLimit: 256, maxSize: Infinity },
+];
 
 function jsonPayload(line: string, command: RegExp): CameraPayload | undefined {
   const head = command.exec(line);
@@ -49,25 +66,23 @@ export function parseCameraSceneText<T extends { sentenceList: { startLine: numb
   scene: string,
   parse: (source: string) => T,
 ): T {
-  if (!scene.includes('setCamera') && !scene.includes('setLighting')) return parse(scene);
+  if (!structuredCommands.some(({ command }) => scene.includes(command))) return parse(scene);
   const lines = scene.split(/\r\n|\n|\r/);
   const payloads = new Map<number, string>();
   for (let index = 0; index < lines.length; index += 1) {
     const first = lines[index];
     let raw = first;
-    const lighting = lightingHead.test(first);
-    const command = lighting ? 'setLighting' : 'setCamera';
-    const locatePayload = lighting ? lightingPayload : cameraPayload;
-    let payload = locatePayload(raw);
-    if (!payload) continue;
+    const structured = structuredCommands.find(({ head }) => head.test(first));
+    if (!structured) continue;
+    const { command, head, lineLimit, maxSize } = structured;
+    let payload = jsonPayload(raw, head)!;
     let lastLine = index;
     if (raw[payload.start] === '{' && payload.end < 0) {
-      const lineLimit = lighting ? 4096 : 256;
       for (let next = index + 1; next < lines.length && next <= index + lineLimit; next += 1) {
         if (nextCommand.test(lines[next])) break;
         raw = `${raw.replace(/\\$/, '')}\n${lines[next]}`;
-        if (lighting && raw.length > 1024 * 1024) break;
-        payload = locatePayload(raw)!;
+        if (raw.length > maxSize) break;
+        payload = jsonPayload(raw, head)!;
         if (payload.end >= 0) {
           lastLine = next;
           break;
@@ -75,7 +90,7 @@ export function parseCameraSceneText<T extends { sentenceList: { startLine: numb
       }
       if (lastLine === index) {
         raw = first;
-        payload = locatePayload(first)!;
+        payload = jsonPayload(first, head)!;
       }
     }
     let content = raw.slice(payload.start, payload.end < 0 ? undefined : payload.end);

@@ -1,4 +1,5 @@
 import { hasExtendedStageFeatures } from '@/utils/projectEngine';
+import { extendedStageCommands } from './commands';
 /* ----------------------------------------------------------------------------
  * Copyright (c) 2024 OpenWebGAL
  * Modified from https://github.com/TypeFox/monaco-languageclient/blob/main/
@@ -93,7 +94,6 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
     delay: initialRetryDelay,
   };
   (globalThis as typeof globalThis & { BeifengScriptCompletion?: typeof state }).BeifengScriptCompletion = state;
-  const extended = new Set(['setCamera', 'setLighting']);
 
   const fallback = monaco.languages.registerCompletionItemProvider('webgal', {
     provideCompletionItems(model, position) {
@@ -104,13 +104,13 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
 
       return {
         suggestions: commandNames
-          .filter((name) => extended.has(name) ? hasExtendedStageFeatures() : !state.ready)
+          .filter((name) => extendedStageCommands.has(name) ? hasExtendedStageFeatures() : !state.ready)
           .map((name) => ({
             label: name,
             kind: monaco.languages.CompletionItemKind.Function,
             insertText: name + (commandsWithoutContent.has(name) ? ';' : ':'),
             range,
-            detail: extended.has(name) ? '二改演出命令' : 'WebGAL 命令',
+            detail: extendedStageCommands.has(name) ? '二改演出命令' : 'WebGAL 命令',
           })),
       };
     },

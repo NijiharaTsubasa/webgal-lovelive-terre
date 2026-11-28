@@ -39,6 +39,8 @@ import useEditorStore from '@/store/useEditorStore';
 import TagInputPicker from '@/pages/editor/GraphicalEditor/components/TagInputPicker';
 import { candidateFontSizes } from '@/pages/editor/Topbar/tabs/Settings/constants';
 import { AppSettingsDialog } from '@/components/AppSettings/AppSettingsDialog';
+import { useExtendedStageFeatures } from '@/utils/projectEngine';
+import { FigureSwaySwitch } from './FigureSwaySwitch';
 import s from './settingsTab.module.scss';
 
 const LocalLanguageIcon = bundleIcon(LocalLanguageFilled, LocalLanguageRegular);
@@ -48,6 +50,7 @@ const ArrowEnterLeftIcon = bundleIcon(ArrowEnterLeftFilled, ArrowEnterLeftRegula
 const NavigationIcon = bundleIcon(NavigationFilled, NavigationRegular);
 
 export function SettingsTab() {
+  const extended = useExtendedStageFeatures();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tempFontSize, setTempFontSize] = useState('');
 
@@ -201,6 +204,7 @@ export function SettingsTab() {
             text={t`更多设置`}
           />
         </TabItem>
+        {extended && <FigureSwaySwitch />}
       </TopbarTab>
       <AppSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>

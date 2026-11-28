@@ -2,14 +2,14 @@ import { CompletionItem, CompletionItemKind } from 'vscode-languageserver';
 import { markdown } from '../completion/commandArgs';
 
 export function getCommands(extendedStageFeatures: boolean): CompletionItem[] {
-  return extendedStageFeatures ? commandSuggestions : commandSuggestions.filter(item => item.label !== 'setCamera' && item.label !== 'setLighting');
+  return extendedStageFeatures ? [...extendedCommandSuggestions, ...commandSuggestions] : commandSuggestions;
 }
 
 function makeInsertText(text: string) {
   return `${text}:`;
 }
 
-const commandSuggestions: CompletionItem[] = [
+const extendedCommandSuggestions: CompletionItem[] = [
   {
     kind: CompletionItemKind.Function,
     label: 'setLighting',
@@ -24,6 +24,23 @@ const commandSuggestions: CompletionItem[] = [
     detail: '便捷运镜',
     documentation: markdown('使用舞台对象控制中的便捷运镜编辑取景位置、缩放和多段路径。'),
   },
+  {
+    kind: CompletionItemKind.Function,
+    label: 'setHandheld',
+    insertText: makeInsertText('setHandheld'),
+    detail: '晃动镜头',
+    documentation: markdown('给整个舞台叠加持续的手持呼吸或跟拍摇晃。'),
+  },
+  {
+    kind: CompletionItemKind.Function,
+    label: 'setWind',
+    insertText: makeInsertText('setWind'),
+    detail: '风场动效',
+    documentation: markdown('按风向和强度吹动发束、衣物与平面立绘。'),
+  },
+];
+
+const commandSuggestions: CompletionItem[] = [
   {
     kind: CompletionItemKind.Function,
     label: 'say',

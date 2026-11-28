@@ -18,6 +18,8 @@ export const webgalParser = new SceneParser(
     ...SCRIPT_CONFIG,
     { scriptString: 'setCamera', scriptType: commandType.setCamera as number as ParserCommandType },
     { scriptString: 'setLighting', scriptType: commandType.setLighting as number as ParserCommandType },
+    { scriptString: 'setHandheld', scriptType: commandType.setHandheld as number as ParserCommandType },
+    { scriptString: 'setWind', scriptType: commandType.setWind as number as ParserCommandType },
   ],
 );
 

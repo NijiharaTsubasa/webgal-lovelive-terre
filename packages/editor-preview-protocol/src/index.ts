@@ -563,4 +563,4 @@ export function isKnownProtocolEnvelope(value: unknown): value is KnownProtocolE
     (isPreviewRequestErrorEnvelope(value) && isRequestType(value.type))
   );
 }
-export { cameraPayload, lightingPayload, parseCameraSceneText } from './cameraScript';
+export { cameraPayload, handheldPayload, lightingPayload, parseCameraSceneText, windPayload } from './cameraScript';

@@ -52,16 +52,18 @@ import CallSteam from "@/pages/editor/GraphicalEditor/SentenceEditor/CallSteam";
 import SetTempAnimation from "@/pages/editor/GraphicalEditor/SentenceEditor/SetTempAnimation";
 import SetCamera from './SetCamera';
 import SetLighting from './SetLighting';
+import SetSceneMotion from './SetSceneMotion';
 import { defaultCameraConfig } from '../utils/cameraEditor';
 import { defaultLightingConfig, lightingSentence } from '../utils/lightingEditor';
-import { cameraCommandType, lightingCommandType } from '@/webgalscript/commands';
+import { defaultHandheldConfig, defaultWindConfig, sceneMotionSentence } from '../utils/sceneMotionEditor';
+import { cameraCommandType, handheldCommandType, lightingCommandType, windCommandType } from '@/webgalscript/commands';
 import Wait from "@/pages/editor/GraphicalEditor/SentenceEditor/Wait";
 import BasicCommands from "@/pages/editor/GraphicalEditor/SentenceEditor/BasicCommands";
 import { t } from "@lingui/macro";
 
 export interface ISentenceEditorProps {
   sentence: ISentence;
-  onSubmit: (newSentence: string) => void;
+  onSubmit: (newSentence: string, forcePreview?: boolean) => void;
   onInsertAfter?: (newSentence: string) => Promise<void>;
   index:number;
   targetPath: string;
@@ -128,6 +130,22 @@ export const sentenceEditorConfig: ISentenceEditorConfig[] = [
     component: SetLighting,
     icon: <SunOne className={styles.iconSvg} theme="multi-color" size="24" />,
     descText: () => t`逐灯选择交互对象，独立设置淡入、淡出与动态投影`,
+  },
+  {
+    type: handheldCommandType,
+    title: () => '晃动镜头',
+    initialText: () => sceneMotionSentence('setHandheld', defaultHandheldConfig, true),
+    component: SetSceneMotion,
+    icon: <span aria-hidden="true" style={{ fontSize: 22 }}>◉</span>,
+    descText: () => '给整个舞台叠加持续的手持呼吸或跟拍摇晃',
+  },
+  {
+    type: windCommandType,
+    title: () => '风场动效',
+    initialText: () => sceneMotionSentence('setWind', defaultWindConfig, true),
+    component: SetSceneMotion,
+    icon: <span aria-hidden="true" style={{ fontSize: 22 }}>≈</span>,
+    descText: () => '按风向和强度吹动发束、衣物与平面立绘',
   },
   {
     type: commandType.setAnimation,

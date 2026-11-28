@@ -14,7 +14,7 @@
   ],
   "repository": {
     "camera-statement": {
-      "begin": "^([^\\S\\r\\n]*)(setCamera|setLighting)[^\\S\\r\\n]*(:)",
+      "begin": "^([^\\S\\r\\n]*)(setCamera|setLighting|setHandheld|setWind)[^\\S\\r\\n]*(:)",
       "beginCaptures": {
         "2": { "name": "support.function.command.webgal" },
         "3": { "name": "keyword.operator.webgal" }

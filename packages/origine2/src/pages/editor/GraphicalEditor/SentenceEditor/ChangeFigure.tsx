@@ -1,5 +1,7 @@
 import CommonOptions from "../components/CommonOption";
 import { CinematicFilterControl } from "../components/CinematicFilterControl";
+import { FigureWalkControl } from '../components/FigureWalkControl';
+import { FigureColorControl } from '../components/FigureColorControl';
 import { ISentenceEditorProps } from "./index";
 import styles from "./sentenceEditor.module.scss";
 import ChooseFile from "../../ChooseFile/ChooseFile";
@@ -27,6 +29,8 @@ import GltfExpressionPicker from '@/components/gltf/GltfExpressionPicker';
 import useGltfCatalog, { GltfCatalogEnabledContext } from '@/hooks/gltf/useGltfCatalog';
 import GltfFigurePicker from '@/components/gltf/GltfFigurePicker';
 import { splitFigureConfigs, figurePartConfig } from '@/utils/gltf/figureComposition';
+import { useExtendedStageFeatures } from '@/utils/projectEngine';
+import { sceneMotionFigureTarget, supportsFigureColor } from '../utils/sceneMotionEditor';
 
 type FigurePosition = "" | "left" | "left14" | "left13" | "right13" | "right14" | "right";
 type AnimationFlag = "" | "on";
@@ -110,6 +114,7 @@ function FigureSliderOption({
 // eslint-disable-next-line complexity
 export default function ChangeFigure(props: ISentenceEditorProps) {
   const gameDir = useEditorStore.use.subPage();
+  const extended = useExtendedStageFeatures();
   const panelType = useValue<PanelType>("effect");
   const updateExpand = useEditorStore.use.updateExpand();
   const isGoNext = useValue(!!getArgByKey(props.sentence, "next"));
@@ -150,9 +155,28 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const { catalog: gltfCatalog, refresh: refreshGltfCatalog } = useGltfCatalog(gltfEnabled ? gameDir : undefined);
   const [isGltfFormat, setIsGltfFormat] = useState(false);
   const [isConfigLive2D, setIsConfigLive2D] = useState(false);
+  const [nativeColorFile, setNativeColorFile] = useState('');
+  const [previewColorTarget, setPreviewColorTarget] = useState('');
   const [supportsLive2DExpressions, setSupportsLive2DExpressions] = useState(false);
   const [nativeExpressions, setNativeExpressions] = useState<NativeExpressionOptions>({ eyes: [], mouths: [], defaults: {} });
   const [expressionOptionsReady, setExpressionOptionsReady] = useState(false);
+  const motionFigureFile = figureFile.value === t`选择立绘文件` ? '' : figureFile.value;
+  const motionTarget = sceneMotionFigureTarget(props.sentence);
+  const inPlaceUpdate = extended && !motionFigureFile && !clear.value &&
+    ['walk', 'hairColor', 'irisColor'].some(key => getArgByKey(props.sentence, key) !== '');
+  useEffect(() => {
+    if (!inPlaceUpdate) return;
+    const read = () => setPreviewColorTarget(supportsFigureColor(motionTarget) ? motionTarget : '');
+    read();
+    const timer = window.setInterval(read, 250);
+    return () => {
+      window.clearInterval(timer);
+      setPreviewColorTarget('');
+    };
+  }, [inPlaceUpdate, motionTarget, props.targetPath]);
+  const supportsColor = !clear.value && (inPlaceUpdate && previewColorTarget === motionTarget ||
+    !!motionFigureFile && (nativeColorFile === motionFigureFile ||
+      motionFigureFile.endsWith('.jsonl') || motionFigureFile.endsWith('.wmdl')));
   const motionDescriptions = useMemo(() => new Map(gltfCatalog.resources
     .filter(entry => entry.type === 'motion' && typeof entry.description === 'string' && entry.description.trim())
     .map(entry => [entry.name, entry.description!])), [gltfCatalog.resources]);
@@ -360,6 +384,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
       setSpineSkinsList([]);
       setIsGltfFormat(false);
       setIsConfigLive2D(false);
+      setNativeColorFile('');
       setSupportsLive2DExpressions(false);
       setNativeExpressions({ eyes: [], mouths: [], defaults: {} });
       setExpressionOptionsReady(false);
@@ -382,6 +407,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           const modelOptions = gltfFigureOptions(response.data, []);
           if (!modelOptions) {
             setIsConfigLive2D(!!response.data?.motions || !!response.data?.FileReferences);
+            if (response.data?.FileReferences?.Moc || typeof response.data?.model === 'string') setNativeColorFile(pathRaw);
             setL2dMotionsList(Object.keys(response.data?.motions ?? {}));
             setL2dExpressionsList((response.data?.expressions ?? []).map((entry: { name: string }) => entry.name));
             return;
@@ -456,6 +482,8 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           setL2dExpressionsList([]); // Spine 没有表情
           return;
         }
+
+        if (!isHaveSpineArg && (data?.FileReferences?.Moc || typeof data?.model === 'string')) setNativeColorFile(pathRaw);
 
         // Live2D v2
         if (data?.motions) {
@@ -995,6 +1023,8 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         json.set(value);
         submit();
       }} />
+      {extended && <FigureWalkControl {...props} file={motionFigureFile} />}
+      {extended && supportsColor && <FigureColorControl {...props} file={motionFigureFile} />}
     </div>
   </div>;
 }

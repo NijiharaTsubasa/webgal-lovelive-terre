@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import useEditorStore from '@/store/useEditorStore';
-import { cameraCommandType, lightingCommandType } from '@/webgalscript/commands';
+import { cameraCommandType, handheldCommandType, lightingCommandType, windCommandType } from '@/webgalscript/commands';
 
 let project = '';
 let enabled = false;
@@ -47,5 +47,5 @@ export function useExtendedStageFeatures() {
 }
 
 export function isAvailableStageCommand(type: number, extended: boolean) {
-  return extended || (type !== cameraCommandType && type !== lightingCommandType);
+  return extended || ![cameraCommandType, lightingCommandType, handheldCommandType, windCommandType].includes(type);
 }

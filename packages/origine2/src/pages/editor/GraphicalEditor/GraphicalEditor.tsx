@@ -26,7 +26,7 @@ import { getArgByKey } from "./utils/getArgByKey";
 import type { DragStart, DraggableProvided, DropResult } from '@hello-pangea/dnd';
 
 function effectEditSettleMode(command: string) {
-  return /^\s*(changeBg|changeFigure|setTransform|setTempAnimation)\s*[:;]/.test(command) ? 'immediate' : undefined;
+  return /^\s*(changeBg|changeFigure|setTransform|setTempAnimation|setHandheld|setWind)\s*[:;]/.test(command) ? 'immediate' : undefined;
 }
 
 interface IGraphicalEditorProps {
@@ -57,7 +57,7 @@ interface SentenceRowProps {
   onDelete: (index: number) => void;
   onSync: (index: number) => void;
   onToggleShow: (index: number) => void;
-  onUpdate: (newContent: string, updateIndex: number) => void;
+  onUpdate: (newContent: string, updateIndex: number, forcePreview?: boolean) => void;
   onInsertAfter: (newContent: string, index: number) => Promise<void>;
 }
 
@@ -164,7 +164,7 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
    * lineNumber 的语义是「执行完目标语句后的停止指针」，所以取语句末行 + 1，
    * 这样多行语句的续行占位也会被一并跨过。
    */
-  const submitScene = useCallback((newSentences: SentenceItem[], startLine: number, endLine: number, syncPreview = true) => {
+  const submitScene = useCallback((newSentences: SentenceItem[], startLine: number, endLine: number, syncPreview = true, forcePreview = false) => {
     const newScene = mergeToString(newSentences.map(item => item.content));
     const lineNumber = endLine + 1;
     if (syncPreview) editorLineHolder.recordSceneEditingLine(props.targetPath, lineNumber);
@@ -179,6 +179,7 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
           scenePath: props.targetPath,
           lineNumber,
           lineCommandString,
+          force: forcePreview,
           settleMode: effectEditSettleMode(lineCommandString),
         });
       }
@@ -202,13 +203,13 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
       return existing ? { ...existing, content } : generateSentenceItem(content);
     }), [generateSentenceItem]);
 
-  const updateSentenceByIndex = useCallback((newContent: string, updateIndex: number) => {
+  const updateSentenceByIndex = useCallback((newContent: string, updateIndex: number, forcePreview = false) => {
     const target = sentences[updateIndex];
     if (!target) return;
     const newLines = rewriteLines(target, splitToArray(newContent));
     const newSentences = replaceLineRange(sentenceDataRef.current, target, newLines);
     updateSentenceData(newSentences);
-    submitScene(newSentences, target.startLine, target.startLine + newLines.length - 1);
+    submitScene(newSentences, target.startLine, target.startLine + newLines.length - 1, true, forcePreview);
   }, [rewriteLines, sentences, submitScene, updateSentenceData]);
 
   // 判断是否为空 (识别含唯一空行的文件)
@@ -573,8 +574,8 @@ const SentenceRowContent = (props: SentenceRowContentProps) => {
           </div>
         </div>
         {sentenceItem.show && <div className={styles.sentenceEditBody}>
-          <SentenceEditor sentence={sentence} index={index} onSubmit={(newSentence) => {
-            props.onUpdate(newSentence, i);
+          <SentenceEditor sentence={sentence} index={index} onSubmit={(newSentence, forcePreview) => {
+            props.onUpdate(newSentence, i, forcePreview);
           }} onInsertAfter={(newSentence) => props.onInsertAfter(newSentence, i)}
             targetPath={targetPath} sceneLabels={sceneLabels} extraOptions={argOption} />
         </div>}

@@ -124,3 +124,72 @@ describe('灯光脚本', () => {
     expect(await labels('setLighting: {"id":"-')).toEqual([]);
   });
 });
+
+describe('晃动镜头与走路起伏脚本', () => {
+  const uri = 'file:///motion.txt';
+
+  it('保留多行晃动参数、字符串里的脚本分隔符，以及空文件名立绘的步态参数', () => {
+    const source = [
+      '  setHandheld : {',
+      '  "enabled":false, "period": 3.6, "note":"; -next"',
+      '} -next; 收稳镜头',
+      'changeFigure:',
+      '  -id=actor',
+      '  -walk=9,2.15; 改步态',
+    ].join('\r\n');
+    const [handheld, walk] = parseSentences(source, uri);
+    expect(handheld).toMatchObject({
+      command: commandType.setHandheld, startLine: 0, endLine: 2,
+      args: [{ key: 'next', value: true }], inlineComment: '收稳镜头',
+    });
+    expect(JSON.parse(handheld.content)).toEqual({ enabled: false, period: 3.6, note: '; -next' });
+    expect(walk).toMatchObject({
+      command: commandType.changeFigure, content: '', startLine: 3, endLine: 5,
+      args: [{ key: 'id', value: 'actor' }, { key: 'walk', value: '9,2.15' }], inlineComment: '改步态',
+    });
+  });
+
+  it('按工程类型提示命令和参数', async () => {
+    const labels = async (source: string, extended: boolean) => {
+      const document = TextDocument.create(uri, 'webgal', 1, source);
+      const position = document.positionAt(source.length);
+      return (await complete({ textDocument: { uri }, position }, document, '', extended)).map(item => item.label);
+    };
+    expect(await labels('setHand', true)).toContain('setHandheld');
+    expect(await labels('setHand', false)).not.toContain('setHandheld');
+    expect(await labels('setHandheld: {"fade": 0, "note":"; -next"} -', true)).toContain('next');
+    expect(await labels('setHandheld: {"fade": 0} -', false)).toEqual([]);
+    expect(await labels('setWind', true)).toContain('setWind');
+    expect(await labels('setWind', false)).not.toContain('setWind');
+    expect(await labels('setWind: {"target":"one; -next"} -', true)).toContain('next');
+    expect(await labels('setWind: {"target":"one; -next"} -', false)).toEqual([]);
+    expect(await labels('changeFigure: -id=actor -', true)).toContain('walk');
+    expect(await labels('changeFigure: -id=actor -', false)).not.toContain('walk');
+  });
+
+  it('保留多行风场与原地瞳色发色参数', () => {
+    const [wind, color] = parseSentences([
+      '  setWind : {',
+      '  "target":"one，later; -next","direction":-1,"lift":117',
+      '} -next; 继续',
+      'changeFigure:',
+      '  -id=one',
+      '  -hairColor=off',
+      '  -irisColor=#597cb1',
+      '  -colorDuration=720; 调色',
+    ].join('\r\n'), uri);
+    expect(wind).toMatchObject({
+      command: commandType.setWind, startLine: 0, endLine: 2,
+      args: [{ key: 'next', value: true }], inlineComment: '继续',
+    });
+    expect(JSON.parse(wind.content)).toEqual({ target: 'one，later; -next', direction: -1, lift: 117 });
+    expect(color).toMatchObject({
+      command: commandType.changeFigure, content: '', startLine: 3, endLine: 7,
+      args: [
+        { key: 'id', value: 'one' }, { key: 'hairColor', value: 'off' },
+        { key: 'irisColor', value: '#597cb1' }, { key: 'colorDuration', value: 720 },
+      ],
+      inlineComment: '调色',
+    });
+  });
+});
