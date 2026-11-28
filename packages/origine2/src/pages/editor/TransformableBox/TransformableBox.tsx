@@ -156,14 +156,12 @@ const TransformableBox: React.FC<TransformableBoxProps> = ({
   const fallbackToLegacy = useCallback((transformObj: Transform) => {
     querySessionRef.current = null;
     onBaselineChange?.(undefined);
-    if (
-      sentenceInfo.lineContent.startsWith('changeFigure') ||
-      sentenceInfo.lineContent.startsWith('setTransform')
-    ) {
+    if (sentenceInfo.lineContent.startsWith('changeFigure') || sentenceInfo.lineContent.startsWith('setTransform')) {
       EditorPreviewClient.sendSyncScene({
         scenePath: sentenceInfo.scenePath,
         lineNumber: sentenceInfo.lineNumber,
         lineCommandString: sentenceInfo.lineContent,
+        settleMode: 'immediate',
       });
     }
     infoRef.current = {
@@ -211,6 +209,7 @@ const TransformableBox: React.FC<TransformableBoxProps> = ({
 
     try {
       const baseTransform = await EditorPreviewClient.queryBaseTransform();
+      if (!isSessionActive()) return true;
       let inheritedTransform: Transform | undefined;
       if (
         sentenceInfo.lineContent.startsWith('setTransform') &&

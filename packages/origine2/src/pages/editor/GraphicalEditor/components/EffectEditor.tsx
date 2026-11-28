@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useMemo, useCallback, memo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef, memo } from 'react';
 import { ColorPicker, IColor } from '@fluentui/react';
 import { Button, Checkbox, Input, Slider, Switch } from '@fluentui/react-components';
 import { t } from '@lingui/macro';
 import { debounce } from 'lodash';
-import { useValue } from '@/hooks/useValue';
 import { logger } from '@/utils/logger';
 import { OptionCategory } from '@/pages/editor/GraphicalEditor/components/OptionCategory';
 import CommonOptions from '@/pages/editor/GraphicalEditor/components/CommonOption';
@@ -16,8 +15,8 @@ import type {
 } from '@/pages/editor/GraphicalEditor/utils/useEffectEditorConfig';
 import {
   createEffectFieldsFromObject,
-  createEffectObjectFromFields,
   mergeVisibleEffectFields,
+  updateEffectObjectFromFields,
 } from '@/pages/editor/GraphicalEditor/utils/effectEditorFields';
 import { rgbToColor } from '@/pages/editor/GraphicalEditor/utils/rgbToColor';
 import WheelDropdown from './WheelDropdown';
@@ -26,6 +25,7 @@ import { eventBus } from '@/utils/eventBus';
 import { ISentence } from 'webgal-parser/src/interface/sceneInterface';
 import { createPortal } from 'react-dom';
 import TransformableBox from '@/pages/editor/TransformableBox/TransformableBox';
+import { parseTransformObject } from '../utils/cinematicFilters';
 
 /**
  * 效果输入框字段
@@ -55,7 +55,8 @@ const EffectInputField = memo(
           newVal = undefined;
         } else {
           const num = Number(value);
-          newVal = isNaN(num) ? undefined : num;
+          if (!Number.isFinite(num)) return;
+          newVal = num;
         }
         updateField(fieldKey, newVal);
       },
@@ -98,9 +99,7 @@ const EffectInputField = memo(
               handleChange(toFixedNumber(num).toString());
               update?.();
             }}
-            onMouseUp={() => {
-              submit();
-            }}
+            onMouseUp={submit}
           />
         )}
       </CommonOptions>
@@ -240,138 +239,89 @@ export function EffectEditor(props: {
   targetPath: string;
 }) {
   const { effectConfig, fieldGroups } = useEffectEditorConfig();
-  /**
-   * 解析初始JSON字符串，生成效果参数的初始状态
-   * @param json 初始效果配置的JSON字符串
-   * @returns 初始EffectFields对象
-   */
-  const getInitialFields = useCallback((json: string) => {
-    let effectObject = {} as any;
+  const readTransform = useCallback((json: string) => {
     try {
-      if (json !== '') {
-        effectObject = JSON.parse(json);
-      }
-    } catch (e) {
-      logger.error('EffectEditor JSON.parse error', e);
+      return parseTransformObject(json);
+    } catch (error) {
+      logger.error('EffectEditor JSON.parse error', error);
+      return {};
     }
-    try {
-      return createEffectFieldsFromObject(effectObject, effectConfig);
-    } catch (e) {
-      logger.error('EffectEditor getEffectFields error', e);
-    }
-    const emptyFields: EffectFields = {};
-    return emptyFields;
-  }, [effectConfig]);
-  // 状态：存储当前语句显式写出的效果参数。继承值只用于显示，不参与写回。
-  const explicitEffectFields = useValue<EffectFields>(getInitialFields(props.json));
-  const baselineEffectFields = useValue<Partial<EffectFields>>({});
-  const visibleEffectFields = useMemo(
-    () => mergeVisibleEffectFields(explicitEffectFields.value, baselineEffectFields.value),
-    [explicitEffectFields.value, baselineEffectFields.value],
-  );
-  // 当父组件传递的 json 变化时，重新初始化状态
+  }, []);
+  const [draft, setDraftState] = useState(() => readTransform(props.json));
+  const [baseline, setBaselineState] = useState<Record<string, unknown>>({});
+  const pendingFrame = useRef<number>();
+  const live = useRef({
+    draft, baseline, effectConfig,
+    onUpdate: props.onUpdate, onChange: props.onChange,
+  });
+  Object.assign(live.current, {
+    effectConfig, onUpdate: props.onUpdate, onChange: props.onChange,
+  });
+
+  const setDraft = useCallback((next: Record<string, unknown>) => {
+    live.current.draft = next;
+    setDraftState(next);
+  }, []);
   useEffect(() => {
-    explicitEffectFields.set(getInitialFields(props.json));
-  }, [props.json, getInitialFields]);
-  /**
-   * 更新单个效果参数的值
-   * @param key 参数键（EffectKey）
-   * @param value 新值（数值或undefined）
-   */
-  const updateField = useCallback(
-    (key: EffectKey, value: number | undefined) => {
-      explicitEffectFields.set({ ...explicitEffectFields.value, [key]: value });
-    },
-    [explicitEffectFields.value],
-  );
-  /** 颜色选择器的当前颜色（基于colorRed/colorGreen/colorBlue） */
+    setDraft(readTransform(props.json));
+  }, [props.json, readTransform, setDraft]);
+
+  const explicitFields = useMemo(() => createEffectFieldsFromObject(draft, effectConfig), [draft, effectConfig]);
+  const visibleEffectFields = useMemo(() => mergeVisibleEffectFields(
+    explicitFields,
+    createEffectFieldsFromObject(baseline, effectConfig),
+  ), [explicitFields, baseline, effectConfig]);
+  const update = useCallback(() => {
+    if (pendingFrame.current !== undefined) return;
+    pendingFrame.current = window.requestAnimationFrame(() => {
+      pendingFrame.current = undefined;
+      const { draft, baseline, effectConfig: config, onUpdate } = live.current;
+      const fields = mergeVisibleEffectFields(
+        createEffectFieldsFromObject(draft, config),
+        createEffectFieldsFromObject(baseline, config),
+      );
+      onUpdate?.({ ...baseline, ...updateEffectObjectFromFields(draft, fields, config) });
+    });
+  }, []);
+
+  const changeFields = useCallback((fields: EffectFields) => {
+    const current = live.current;
+    setDraft(updateEffectObjectFromFields(current.draft, fields, current.effectConfig));
+    update();
+  }, [setDraft, update]);
+  const updateField = useCallback((key: EffectKey, value: number | undefined) => {
+    changeFields({ [key]: value });
+  }, [changeFields]);
+
+  const submit = useMemo(() => debounce(() => {
+    const current = live.current;
+    const serialized = JSON.stringify(current.draft);
+    current.onChange(serialized === '{}' ? '' : serialized);
+  }, 100), []);
+
+  useEffect(() => () => {
+    submit.flush();
+    if (pendingFrame.current !== undefined) window.cancelAnimationFrame(pendingFrame.current);
+    pendingFrame.current = undefined;
+  }, [submit]);
+
   const color = useMemo(
     () => rgbToColor(visibleEffectFields.colorRed, visibleEffectFields.colorGreen, visibleEffectFields.colorBlue),
     [visibleEffectFields.colorRed, visibleEffectFields.colorGreen, visibleEffectFields.colorBlue],
   );
-  /**
-   * 颜色选择器变化时的回调
-   * 更新colorRed/colorGreen/colorBlue参数
-   */
-  const handleLocalColorChange = useCallback(
-    debounce((_ev: React.SyntheticEvent<HTMLElement>, newColor: IColor) => {
-      explicitEffectFields.set({
-        ...explicitEffectFields.value,
-        colorRed: newColor.r,
-        colorGreen: newColor.g,
-        colorBlue: newColor.b,
-      });
-      update();
-    }, 10),
-    [explicitEffectFields.value],
-  );
-  /** 倒角颜色选择器的当前颜色（基于bevelRed/bevelGreen/bevelBlue） */
   const bevelColor = useMemo(
     () => rgbToColor(visibleEffectFields.bevelRed, visibleEffectFields.bevelGreen, visibleEffectFields.bevelBlue),
     [visibleEffectFields.bevelRed, visibleEffectFields.bevelGreen, visibleEffectFields.bevelBlue],
   );
-  /** 倒角颜色选择器变化时的回调 */
-  const handleLocalBevelColorChange = useCallback(
-    debounce((_ev: React.SyntheticEvent<HTMLElement>, newColor: IColor) => {
-      explicitEffectFields.set({
-        ...explicitEffectFields.value,
-        bevelRed: newColor.r,
-        bevelGreen: newColor.g,
-        bevelBlue: newColor.b,
-      });
-      update();
-    }, 10),
-    [explicitEffectFields.value],
-  );
-  /**
-   * 切换选项
-   */
-  const toggleOptions = useMemo(
-    () =>
-      new Map<string, string>([
-        ['', t`默认`],
-        ['1', t`开启`],
-        ['0', t`关闭`],
-      ]),
-    [],
-  );
-  /**
-   * 生成包含所有参数的最终结果对象（按path路径嵌套）
-   * @returns 结构化的结果对象
-   */
-  const getUpdatedObject = useCallback(() => {
-    return createEffectObjectFromFields(explicitEffectFields.value, effectConfig);
-  }, [explicitEffectFields.value]);
-  /**
-   * 提交更新
-   * 将最终结果对象转换为JSON字符串，通过onChange通知父组件
-   */
-  const submit = useCallback(
-    debounce(() => {
-      const updatedObject = getUpdatedObject();
-      const str = JSON.stringify(updatedObject);
-      props.onChange(str === '{}' ? '' : str);
-    }, 100),
-    [getUpdatedObject],
-  );
-  /**
-   * 实时更新, 将最终结果对象通过onUpdate通知父组件
-   *
-   * 预览发的是「继承值 + 本句显式值」的完整效果，而不是写回语句用的稀疏对象：
-   * 引擎侧的继承基线只在拖拽框初始化那次同步里建立，之后每次写回场景都会让它失效，
-   * 从那以后只发显式字段，预览就会拿默认值补齐，表现为立绘在拖拽过程中丢掉缩放和滤镜。
-   */
-  const isUseRealtimeEffect = useEditorStore.use.isUseRealtimeEffect();
-  const update = useCallback(
-    debounce(() => {
-      if (!isUseRealtimeEffect) return;
-      // 拖拽时 updateField 与 update 在同一次事件里连续调用，组件尚未重新渲染，
-      // 所以这里读 useValue 的实时值，而不是 useMemo 出来的 visibleEffectFields。
-      const previewFields = mergeVisibleEffectFields(explicitEffectFields.value, baselineEffectFields.value);
-      props.onUpdate?.(createEffectObjectFromFields(previewFields, effectConfig));
-    }, 10),
-    [explicitEffectFields.value, baselineEffectFields.value, isUseRealtimeEffect],
-  );
+  const handleLocalColorChange = useCallback((_event: React.SyntheticEvent<HTMLElement>, next: IColor) => {
+    changeFields({ colorRed: next.r, colorGreen: next.g, colorBlue: next.b });
+  }, [changeFields]);
+  const handleLocalBevelColorChange = useCallback((_event: React.SyntheticEvent<HTMLElement>, next: IColor) => {
+    changeFields({ bevelRed: next.r, bevelGreen: next.g, bevelBlue: next.b });
+  }, [changeFields]);
+  const toggleOptions = useMemo(() => new Map<string, string>([
+    ['', t`默认`], ['1', t`开启`], ['0', t`关闭`],
+  ]), []);
 
   const isWindowAdjustment = useEditorStore.use.isWindowAdjustment();
   const updateIsWindowAdjustment = useEditorStore.use.updateIsWindowAdjustment();
@@ -396,7 +346,7 @@ export function EffectEditor(props: {
   }, []);
   const lineContent = useMemo(() => sentenceToRawLine(props.sentence), [props.sentence, sentenceToRawLine]);
   // Preview stops after the command's last source line, including continuation lines.
-  const previewLineNumber = props.sentence.endLine + 1;
+  const previewLineNumber = Number.isInteger(props.sentence.endLine) ? props.sentence.endLine + 1 : props.index + 1;
   const transformableBoxKey = useMemo(
     () => [props.targetPath, props.index, lineContent, props.json].join('\n'),
     [props.targetPath, props.index, lineContent, props.json],
@@ -424,18 +374,18 @@ export function EffectEditor(props: {
   // // 当立绘变换改变时，同步拖拽框与 input
   useEffect(() => {
     eventBus.emit('editor:sync-dragger', {
-      x: explicitEffectFields.value.x,
-      y: explicitEffectFields.value.y,
-      scaleX: explicitEffectFields.value.scaleX,
-      scaleY: explicitEffectFields.value.scaleY,
-      rotation: explicitEffectFields.value.rotation,
+      x: explicitFields.x,
+      y: explicitFields.y,
+      scaleX: explicitFields.scaleX,
+      scaleY: explicitFields.scaleY,
+      rotation: explicitFields.rotation,
     });
   }, [
-    explicitEffectFields.value.x,
-    explicitEffectFields.value.y,
-    explicitEffectFields.value.scaleX,
-    explicitEffectFields.value.scaleY,
-    explicitEffectFields.value.rotation,
+    explicitFields.x,
+    explicitFields.y,
+    explicitFields.scaleX,
+    explicitFields.scaleY,
+    explicitFields.rotation,
   ]);
   const previewControl = document.getElementById('gamePreviewControl');
   return (
@@ -446,7 +396,7 @@ export function EffectEditor(props: {
         onChange={(_, checked) => {
           updateIsWindowAdjustment(checked.checked);
         }}
-        label={t`拖拽调整变换（建议打开快速预览效果）`}
+        label={t`拖拽调整变换（编辑时实时预览）`}
       />
       {previewControl && createPortal(
         <TransformableBox
@@ -464,24 +414,26 @@ export function EffectEditor(props: {
             if (!supported) updateIsWindowAdjustment(false);
           }}
           onDragging={(transform) => {
+            const fields: EffectFields = {};
             if (Object.hasOwn(transform, 'position')) {
-              updateField('x', transform.position?.x);
-              updateField('y', transform.position?.y);
+              fields.x = transform.position?.x;
+              fields.y = transform.position?.y;
             }
             if (Object.hasOwn(transform, 'scale')) {
-              updateField('scaleX', transform.scale?.x);
-              updateField('scaleY', transform.scale?.y);
+              fields.scaleX = transform.scale?.x;
+              fields.scaleY = transform.scale?.y;
             }
             if (Object.hasOwn(transform, 'rotation')) {
-              updateField('rotation', transform.rotation);
+              fields.rotation = transform.rotation;
             }
-            update();
+            changeFields(fields);
           }}
           onDragEnd={() => {
             submit();
           }}
           onBaselineChange={(transform) => {
-            baselineEffectFields.set(createEffectFieldsFromObject(transform ?? {}, effectConfig));
+            live.current.baseline = { ...transform };
+            setBaselineState(live.current.baseline);
           }}
         />,
         previewControl,

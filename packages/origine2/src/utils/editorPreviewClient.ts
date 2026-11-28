@@ -58,6 +58,7 @@ interface SyncSceneInput {
   force?: boolean;
   settleMode?: SyncSceneSettleMode;
   transformBaselineRevision?: string;
+  stopBeforeTarget?: boolean;
 }
 
 type HostEventEnvelope =
@@ -68,7 +69,7 @@ type HostEventEnvelope =
       'preview.event.fast-preview-timeout'
     >;
 
-function normalizeSceneName(scenePath: string): string {
+export function normalizeSceneName(scenePath: string): string {
   const normalizedPath = scenePath.replace(/\\/g, '/');
   const parts = normalizedPath.split('/');
   const sceneIndex = parts.indexOf('scene');
@@ -163,6 +164,7 @@ function bindLifecycleEvents() {
 }
 
 function resetRuntimeLifecycleState() {
+  lastStageSnapshot = null;
   baseTransformCache = null;
   queryCapabilityState = 'unknown';
   previewRequestOwner.rejectAll(new Error('编辑器预览同步 V1 WebSocket 已关闭'));
@@ -289,6 +291,7 @@ export class EditorPreviewClient {
     force = false,
     settleMode,
     transformBaselineRevision,
+    stopBeforeTarget,
   }: SyncSceneInput) {
     const editorState = useEditorStore.getState();
     if (!editorState.isEnableLivePreview && !force) {
@@ -307,6 +310,7 @@ export class EditorPreviewClient {
       legacySyncMessage: editorState.isUseExpFastSync ? 'exp' : 'Sync',
       ...(settleMode !== undefined ? { settleMode } : {}),
       ...(transformBaselineRevision !== undefined ? { transformBaselineRevision } : {}),
+      ...(stopBeforeTarget ? { stopBeforeTarget } : {}),
       debugVariables: getDebugVariablesPayload(),
     };
 

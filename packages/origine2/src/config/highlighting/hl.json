@@ -3,6 +3,9 @@
   "name": "WebGAL Script",
   "patterns": [
     {
+      "include": "#camera-statement"
+    },
+    {
       "include": "#comment-line"
     },
     {
@@ -10,6 +13,36 @@
     }
   ],
   "repository": {
+    "camera-statement": {
+      "begin": "^([^\\S\\r\\n]*)(setCamera|setLighting)[^\\S\\r\\n]*(:)",
+      "beginCaptures": {
+        "2": { "name": "support.function.command.webgal" },
+        "3": { "name": "keyword.operator.webgal" }
+      },
+      "end": "(?<!\\\\)(;).*$|$",
+      "endCaptures": { "1": { "name": "comment.line.webgal" } },
+      "patterns": [
+        { "include": "#camera-object" },
+        { "include": "#camera-string" },
+        { "include": "#argument-list" }
+      ]
+    },
+    "camera-object": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        { "include": "#camera-string" },
+        { "include": "#camera-object" }
+      ]
+    },
+    "camera-string": {
+      "begin": "\"",
+      "end": "\"|$",
+      "name": "string.quoted.double.webgal",
+      "patterns": [
+        { "match": "\\\\.", "name": "constant.character.escape.webgal" }
+      ]
+    },
     "argument-list": {
       "patterns": [
         {

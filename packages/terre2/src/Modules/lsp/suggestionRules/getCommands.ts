@@ -1,8 +1,8 @@
 import { CompletionItem, CompletionItemKind } from 'vscode-languageserver';
 import { markdown } from '../completion/commandArgs';
 
-export function getCommands(): CompletionItem[] {
-  return commandSuggestions;
+export function getCommands(extendedStageFeatures: boolean): CompletionItem[] {
+  return extendedStageFeatures ? commandSuggestions : commandSuggestions.filter(item => item.label !== 'setCamera' && item.label !== 'setLighting');
 }
 
 function makeInsertText(text: string) {
@@ -10,6 +10,20 @@ function makeInsertText(text: string) {
 }
 
 const commandSuggestions: CompletionItem[] = [
+  {
+    kind: CompletionItemKind.Function,
+    label: 'setLighting',
+    insertText: makeInsertText('setLighting'),
+    detail: '灯光',
+    documentation: markdown('设置灯组、光源、人物投影、入退场和灯光动画。'),
+  },
+  {
+    kind: CompletionItemKind.Function,
+    label: 'setCamera',
+    insertText: makeInsertText('setCamera'),
+    detail: '便捷运镜',
+    documentation: markdown('使用舞台对象控制中的便捷运镜编辑取景位置、缩放和多段路径。'),
+  },
   {
     kind: CompletionItemKind.Function,
     label: 'say',

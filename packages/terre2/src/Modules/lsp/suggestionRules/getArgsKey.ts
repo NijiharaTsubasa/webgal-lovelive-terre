@@ -188,6 +188,12 @@ export function getArgsKey(
         durationKey,
       ];
     }
+    case commandType.setCamera: {
+      return [whenKey, nextKey, continueKey, keepKey];
+    }
+    case commandType.setLighting: {
+      return [whenKey, nextKey, keepKey, parallelKey];
+    }
     case commandType.setTransition: {
       return [whenKey, targetKey, enterAnimationKey, exitAnimationKey];
     }

@@ -2,6 +2,9 @@ import SceneParser, {
   ADD_NEXT_ARG_LIST,
   SCRIPT_CONFIG,
 } from 'webgal-parser/build/cjs/index.cjs';
+import { commandType } from '../Modules/lsp/completion/commandArgs';
+import type { commandType as ParserCommandType } from 'webgal-parser/build/types/interface/sceneInterface';
+import { parseCameraSceneText } from '@webgal/editor-preview-protocol';
 
 export const webgalParser = new SceneParser(
   (assetList) => {
@@ -11,5 +14,12 @@ export const webgalParser = new SceneParser(
     return fileName;
   },
   ADD_NEXT_ARG_LIST,
-  [...SCRIPT_CONFIG],
+  [
+    ...SCRIPT_CONFIG,
+    { scriptString: 'setCamera', scriptType: commandType.setCamera as number as ParserCommandType },
+    { scriptString: 'setLighting', scriptType: commandType.setLighting as number as ParserCommandType },
+  ],
 );
+
+export const parseWebgalScene = (source: string, name: string, uri: string) =>
+  parseCameraSceneText(source, text => webgalParser.parse(text, name, uri));

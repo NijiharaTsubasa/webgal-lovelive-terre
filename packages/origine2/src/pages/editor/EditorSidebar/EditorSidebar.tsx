@@ -11,6 +11,27 @@ import { ArrowClockwiseFilled, ArrowClockwiseRegular, LiveFilled, LiveOffFilled,
 import { EditorPreviewClient } from "@/utils/editorPreviewClient";
 import { createPreviewBootstrapProvide, isPreviewBootstrapRequest } from "@/utils/editorPreviewBootstrap";
 import { createId } from '@/utils/createId';
+import { useExtendedStageFeatures } from "@/utils/projectEngine";
+import { installPreviewPerformanceControl } from "./previewPerformance";
+
+interface PreviewCore {
+  sceneManager: {
+    sceneData: {
+      currentSentenceId: number;
+      currentScene: {
+        sceneName: string;
+        sentenceList: { startLine: number; isLineBreakHolder?: boolean }[];
+      };
+    };
+  };
+}
+
+type PreviewWindow = Window & {
+  BeifengBridge?: { core: PreviewCore };
+  BeifengShortcuts?: { handle: (code: string, shift: boolean) => boolean };
+  WebGAL?: PreviewCore;
+  __wgProbe?: { core: PreviewCore };
+};
 
 let startX = 0;
 let prevXvalue = 0;
@@ -38,10 +59,38 @@ export default function EditorSideBar() {
   const PreviewControlRef = useRef(null);
 
   const ifRef = useRef<HTMLIFrameElement | null>(null);
+  const previewPerformanceRef = useRef<HTMLSpanElement>(null);
+  const extendedStageFeatures = useExtendedStageFeatures();
   const embeddedLaunchIdRef = useRef(createId());
 
   useEffect(() => {
+    const host = previewPerformanceRef.current;
+    if (extendedStageFeatures && isShowSidebar && host) {
+      return installPreviewPerformanceControl(gameDir, host, () => ifRef.current);
+    }
+  }, [extendedStageFeatures, isShowSidebar, gameDir]);
+
+  useEffect(() => {
     EditorPreviewClient.ensureConnected();
+  }, []);
+
+  useEffect(() => {
+    const forwardPlaybackShortcut = (event: KeyboardEvent) => {
+      const { code, shiftKey, target } = event;
+      if (code !== 'KeyH' && code !== 'KeyA') return;
+      if (event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (target instanceof Element && target.closest(
+        'input,textarea,select,[contenteditable="true"],.monaco-editor,[role="dialog"],[role="menu"]',
+      )) return;
+
+      const frame = ifRef.current?.contentWindow as PreviewWindow | null;
+      if (frame?.BeifengShortcuts?.handle(code, shiftKey)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    };
+    window.addEventListener('keydown', forwardPlaybackShortcut, true);
+    return () => window.removeEventListener('keydown', forwardPlaybackShortcut, true);
   }, []);
 
   useEffect(() => {
@@ -162,6 +211,23 @@ export default function EditorSideBar() {
     ifRef.current?.contentWindow?.location.reload();
   };
 
+  const locatePlayingSentence = () => {
+    const frame = ifRef.current?.contentWindow as PreviewWindow | null;
+    const core = frame?.BeifengBridge?.core || frame?.WebGAL || frame?.__wgProbe?.core;
+    const data = core?.sceneManager?.sceneData;
+    let index = (data?.currentSentenceId ?? 0) - 1;
+    const sentences = data?.currentScene?.sentenceList ?? [];
+    while (index >= 0 && sentences[index]?.isLineBreakHolder) index--;
+    const sentence = sentences[index];
+    if (!sentence || !data) {
+      window.alert(t`预览尚未播放到可定位的句子`);
+      return;
+    }
+    const detail = { sceneName: data.currentScene.sceneName, line: sentence.startLine + 1, handled: false };
+    eventBus.emit('editor:locate-playing-sentence', detail);
+    if (!detail.handled) window.alert(t`请先打开正在播放的剧本：${detail.sceneName}`);
+  };
+
   useEffect(() => {
     eventBus.on('iframe:refresh-game', refreshGame);
     return () => {
@@ -242,6 +308,13 @@ export default function EditorSideBar() {
             />
             <div style={{ flexGrow: 1 }} />
             <Button
+              appearance="subtle"
+              title={t`定位到当前句子`}
+              onClick={locatePlayingSentence}
+            >
+              {t`定位到当前句子`}
+            </Button>
+            <Button
               appearance="transparent"
               icon={<ArrowClockwiseIcon />}
               title={t`刷新游戏`}
@@ -259,6 +332,7 @@ export default function EditorSideBar() {
               title={isEnableLivePreview ? t`实时预览打开` : t`实时预览关闭`}
               onClick={() => updateIsEnableLivePreview(!isEnableLivePreview)}
             />
+            {extendedStageFeatures && <span ref={previewPerformanceRef} />}
           </div>
           <div
             ref={PreviewControlRef}

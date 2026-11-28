@@ -17,11 +17,20 @@ msgstr ""
 msgid ";注释"
 msgstr "Comment"
 
+msgid "{0} 段 · {1} 秒"
+msgstr ""
+
+msgid "{0}滑块"
+msgstr ""
+
 msgid "*设置拾色器后，点击此按钮以保存更改"
 msgstr "*Click this button to save changes after setting color picker"
 
 msgid "%"
 msgstr "%"
+
+msgid "＋ 添加一段"
+msgstr ""
 
 msgid "<0>应用新的模板</0>"
 msgstr "<0>Apply a new template</0>"
@@ -188,23 +197,47 @@ msgstr "WebGAL Standard"
 msgid "WebGAL Terre 4.6 使用新的用户数据目录。建议检查并迁移旧版本数据。"
 msgstr "WebGAL Terre 4.6 uses a new user data directory. Check and migrate old-version data."
 
+msgid "X 缩放（倍）"
+msgstr ""
+
 msgid "X轴位移"
 msgstr "X"
+
+msgid "X轴位移（px）"
+msgstr ""
 
 msgid "X轴缩放"
 msgstr "Scale x"
 
+msgid "X轴缩放（%）"
+msgstr ""
+
+msgid "Y 缩放（倍）"
+msgstr ""
+
+msgid "Y（px）"
+msgstr ""
+
 msgid "Y轴位移"
 msgstr "Y"
 
+msgid "Y轴位移（px）"
+msgstr ""
+
 msgid "Y轴缩放"
 msgstr "Scale y"
+
+msgid "Y轴缩放（%）"
+msgstr ""
 
 msgid "z-index"
 msgstr "z-index"
 
 msgid "一直显示功能区"
 msgstr "Always Show Toolbar"
+
+msgid "三分线"
+msgstr ""
 
 msgid "上一步"
 msgstr "Previous"
@@ -263,6 +296,9 @@ msgstr "Medium"
 msgid "中间"
 msgstr "Center"
 
+msgid "中间 X（px）"
+msgstr ""
+
 msgid "中间立绘"
 msgstr "Figure at center"
 
@@ -289,6 +325,15 @@ msgstr "Theme"
 
 msgid "亮度"
 msgstr "Brightness"
+
+msgid "人物取景高度（%）"
+msgstr ""
+
+msgid "人物特写"
+msgstr ""
+
+msgid "从左移向右"
+msgstr ""
 
 msgid "从本场景选择"
 msgstr "Choose from current scene"
@@ -356,17 +401,32 @@ msgstr "Example: i"
 msgid "例如：universalSoftIn"
 msgstr "Example: universalSoftIn"
 
+msgid "例如：我的暖色夜景"
+msgstr ""
+
 msgid "侧边栏"
 msgstr "Sidebar"
 
 msgid "侧边栏游戏预览"
 msgstr "Sidebar Game Preview"
 
+msgid "便捷运镜"
+msgstr ""
+
+msgid "便捷运镜 · 联动取景"
+msgstr ""
+
 msgid "保存"
 msgstr "Save"
 
 msgid "保存中..."
 msgstr "Saving..."
+
+msgid "保存中…"
+msgstr ""
+
+msgid "保存为新预设"
+msgstr ""
 
 msgid "保存模板配置失败，请稍后重试"
 msgstr "Failed to save template configuration, please try again later"
@@ -422,6 +482,9 @@ msgstr "pixel"
 msgid "允许跳过"
 msgstr "Allow skipping"
 
+msgid "先载入画面，再选择背景或立绘单独调整；需要一起拖动时开启整体联动。"
+msgstr ""
+
 msgid "光辉电影滤镜"
 msgstr "Godray film"
 
@@ -470,6 +533,12 @@ msgstr "Content"
 msgid "内层文本"
 msgstr "Inner Text"
 
+msgid "内置 · 立绘"
+msgstr ""
+
+msgid "内置 · 背景"
+msgstr ""
+
 msgid "内边距"
 msgstr "Padding"
 
@@ -497,6 +566,9 @@ msgstr "Write to"
 msgid "分支选择"
 msgstr "Choose branch"
 
+msgid "分类（仅作标注）"
+msgstr ""
+
 msgid "切换到另一个场景文件，并清除当前场景"
 msgstr "Turn to new scene, and clear this scene"
 
@@ -520,6 +592,9 @@ msgstr "Change background"
 
 msgid "切换背景图片"
 msgstr "Change background image"
+
+msgid "切换语句时结束本段动画"
+msgstr ""
 
 msgid "列表视图"
 msgstr "List view"
@@ -548,11 +623,17 @@ msgstr "Delete Property"
 msgid "删除本句"
 msgstr "Delete this sentence"
 
+msgid "删除本段"
+msgstr ""
+
 msgid "删除模板"
 msgstr "Delete template"
 
 msgid "删除游戏"
 msgstr "Delete game"
+
+msgid "删除预设"
+msgstr ""
 
 msgid "刷新"
 msgstr "Refresh"
@@ -565,6 +646,9 @@ msgstr "Effective after refreshing the game"
 
 msgid "前景"
 msgstr "Foreground"
+
+msgid "前移本段"
+msgstr ""
 
 msgid "功能区显示"
 msgstr "Functional Area"
@@ -581,6 +665,12 @@ msgstr "Animation name"
 msgid "动画帧控制"
 msgstr "Frame control"
 
+msgid "动画跨越后续语句继续播放"
+msgstr ""
+
+msgid "匀速"
+msgstr ""
+
 msgid "半张嘴"
 msgstr "Half open mouth"
 
@@ -589,6 +679,9 @@ msgstr "Unit milliseconds. 0~ valid"
 
 msgid "单段动画"
 msgstr "Single animation"
+
+msgid "单独／多选调整"
+msgstr ""
 
 msgid "单行注释"
 msgstr "Single line comment"
@@ -614,6 +707,9 @@ msgstr "Argument value. Use curly-brace interpolation to read a variable of the 
 msgid "参数名"
 msgstr "Argument name"
 
+msgid "参考立绘"
+msgstr ""
+
 msgid "反射电影滤镜"
 msgstr "Reflection film filter"
 
@@ -622,6 +718,18 @@ msgstr "You can showcase your published game at <0>https://www.openwebgal.com/ga
 
 msgid "发现新版本"
 msgstr "New version detected"
+
+msgid "取景中心"
+msgstr ""
+
+msgid "取景中心 X（%）"
+msgstr ""
+
+msgid "取景中心 Y（%）"
+msgstr ""
+
+msgid "取景人物"
+msgstr ""
 
 msgid "取消"
 msgstr "Cancel"
@@ -632,6 +740,9 @@ msgstr "Unpin"
 msgid "变换"
 msgstr "Transform"
 
+msgid "变换方式"
+msgstr ""
+
 msgid "变量名"
 msgstr "Variable name"
 
@@ -640,6 +751,12 @@ msgstr "Variable expression"
 
 msgid "只展示节点，不展示名称"
 msgstr "Only show nodes, not names"
+
+msgid "只读；点击按钮才新增语句，素材和 ID 均留空。"
+msgstr ""
+
+msgid "可先在效果编辑器里调好效果，再读取当前句子滤镜保存。"
+msgstr ""
 
 msgid "可在设置中关闭回收站功能后重试，此时删除将不可恢复"
 msgstr "You can disable Trash in settings and try again, but deletion will then be permanent."
@@ -668,14 +785,35 @@ msgstr "Right 1/4"
 msgid "右侧 1/4 立绘"
 msgstr "Right 1/4 figure"
 
+msgid "右侧 X（px）"
+msgstr ""
+
 msgid "右侧立绘"
 msgstr "Right side figure"
 
 msgid "右对齐"
 msgstr "Right Align"
 
+msgid "同一分类下已有这个名称，请改名或更新原预设"
+msgstr ""
+
+msgid "后移本段"
+msgstr ""
+
+msgid "向上取景"
+msgstr ""
+
 msgid "向上添加"
 msgstr "Add above"
+
+msgid "向下取景"
+msgstr ""
+
+msgid "向右取景"
+msgstr ""
+
+msgid "向左取景"
+msgstr ""
 
 msgid "启动、切换或停止背景音乐的播放"
 msgstr "Start, switch or stop the playback of background music"
@@ -736,6 +874,9 @@ msgstr "Display a small avatar in the lower left corner of the dialog box"
 
 msgid "在当前场景内创建跳转标签"
 msgstr "Create a jump label in the current scene"
+
+msgid "在当前语句下方添加位置缩放一致的空置立绘语句"
+msgstr ""
 
 msgid "在文件管理器中打开"
 msgstr "Open in File Explorer"
@@ -821,6 +962,12 @@ msgstr "Font Weight"
 msgid "存档变量"
 msgstr "Save-data variable"
 
+msgid "完整构图预览：{0} 个对象；切换选择保留其他对象的调整"
+msgstr ""
+
+msgid "定位到当前句子"
+msgstr ""
+
 msgid "定位方式"
 msgstr "Positioning"
 
@@ -847,6 +994,9 @@ msgstr "Experimental fast preview"
 
 msgid "宽度"
 msgstr "Width"
+
+msgid "对准人物"
+msgstr ""
 
 msgid "对比度"
 msgstr "Contrast"
@@ -914,6 +1064,12 @@ msgstr "Mini avatar display status"
 msgid "尚未添加任何字体"
 msgstr "No fonts added yet"
 
+msgid "尚未调整对象，当前构图保持原样；请选择对象或开启整体联动"
+msgstr ""
+
+msgid "尚未选择对象"
+msgstr ""
+
 msgid "尚未配置任何字体"
 msgstr "No fonts configured yet"
 
@@ -956,14 +1112,23 @@ msgstr "Left 1/4"
 msgid "左侧 1/4 立绘"
 msgstr "Left 1/4 figure"
 
+msgid "左侧 X（px）"
+msgstr ""
+
 msgid "左侧立绘"
 msgstr "Left side figure"
 
 msgid "左对齐"
 msgstr "Left align"
 
+msgid "已保存到当前工程"
+msgstr ""
+
 msgid "已创建"
 msgstr "Created"
+
+msgid "已删除工程预设，已套用的句子参数保持原值"
+msgstr ""
 
 msgid "已启用，删除操作会移动到回收站"
 msgstr ""
@@ -998,6 +1163,9 @@ msgstr "Common settings"
 msgid "常规演出"
 msgstr "Regular performance"
 
+msgid "平滑起停"
+msgstr ""
+
 msgid "平铺"
 msgstr "Tiling"
 
@@ -1006,6 +1174,9 @@ msgstr "Parallel animation"
 
 msgid "应用"
 msgstr "Apply"
+
+msgid "应用到当前句子"
+msgstr ""
 
 msgid "应用样式"
 msgstr "Apply style"
@@ -1043,6 +1214,15 @@ msgstr "No labels are available in the current scene"
 msgid "当前处于 portable 模式，实际数据目录由安装目录下的 data 文件夹决定。"
 msgstr "Portable mode is active. The actual data directory is determined by the data folder in the install directory."
 
+msgid "当前指定 · {0}"
+msgstr ""
+
+msgid "当前效果参数无法解析，请先修正"
+msgstr ""
+
+msgid "当前构图 →"
+msgstr ""
+
 msgid "当前没有检测到可迁移内容，但新版本已经切换为用户数据目录。"
 msgstr "No migratable content was detected, but this version has switched to the user data directory."
 
@@ -1054,6 +1234,12 @@ msgstr "Current status"
 
 msgid "当前环境不支持系统文件夹选择器，请手动输入路径。"
 msgstr "The current environment does not support the system folder picker. Enter the path manually."
+
+msgid "当前编辑：{editingLabel}"
+msgstr ""
+
+msgid "当前语句已不存在"
+msgstr ""
 
 msgid "当前预览变量"
 msgstr "Current preview variables"
@@ -1091,11 +1277,26 @@ msgstr "Ignore"
 msgid "忽略此版本"
 msgstr "Ignore this version"
 
+msgid "恢复全部运镜"
+msgstr ""
+
+msgid "恢复全部运镜对象（包括舞台）"
+msgstr ""
+
+msgid "恢复构图"
+msgstr ""
+
+msgid "恢复运镜前的位置和缩放；人物动作、表情和滤镜继续保留。"
+msgstr ""
+
 msgid "恢复默认目录"
 msgstr "Restore default directory"
 
 msgid "我确定要删除游戏"
 msgstr "I'm sure to delete the game"
+
+msgid "所选对象值不同；修改将统一本项"
+msgstr ""
 
 msgid "手动触发下一句"
 msgstr "Manually trigger next intro sentence"
@@ -1133,8 +1334,11 @@ msgstr "Clear role name after execution"
 msgid "扩展名"
 msgstr "Extension name"
 
-msgid "拖拽调整变换（建议打开快速预览效果）"
-msgstr "Drag and resize to adjust the transformation (It is recommended to turn on \"Fast preview effects\")"
+msgid "拖动／缩放当前操作范围 · 滚轮缩放观察界面 · Ctrl＋滚轮缩放对象 · 空格／中键移动观察界面 · Shift＋点击多选"
+msgstr ""
+
+msgid "拖拽调整变换（编辑时实时预览）"
+msgstr ""
 
 msgid "拼接先前文本框内的语句"
 msgstr "Concat the sentences with previous text"
@@ -1144,6 +1348,9 @@ msgstr "Concat mode"
 
 msgid "持续时间（毫秒）"
 msgstr "Duration (ms)"
+
+msgid "指定对象"
+msgstr ""
 
 msgid "指针"
 msgstr "Pointer"
@@ -1208,6 +1415,9 @@ msgstr "Play a sound effect"
 msgid "播放效果音"
 msgstr "Play sound effect"
 
+msgid "播放整段"
+msgstr ""
+
 msgid "播放视频"
 msgstr "Play video"
 
@@ -1216,6 +1426,9 @@ msgstr "Operation"
 
 msgid "操作失败"
 msgstr "Operation failed"
+
+msgid "操作范围"
+msgstr ""
 
 msgid "故障电影滤镜"
 msgstr "Glitch film filter"
@@ -1249,6 +1462,27 @@ msgstr "Sound effect playback status"
 
 msgid "效果音文件"
 msgstr "Sound effect file"
+
+msgid "整个画面一起调整"
+msgstr ""
+
+msgid "整个舞台（可选）"
+msgstr ""
+
+msgid "整体取景中心 {0}% / {1}%"
+msgstr ""
+
+msgid "整体对准人物取景"
+msgstr ""
+
+msgid "整体移动舞台里的对象；各对象自身的变换仍保留，可用恢复全部运镜还原。"
+msgstr ""
+
+msgid "整体联动"
+msgstr ""
+
+msgid "整体运镜方案"
+msgstr ""
 
 msgid "文件名"
 msgstr "File name"
@@ -1328,6 +1562,9 @@ msgstr "New flowchart"
 msgid "新建游戏"
 msgstr "Create new game"
 
+msgid "新建预设"
+msgstr ""
+
 msgid "新文件名"
 msgstr "New file name"
 
@@ -1366,6 +1603,9 @@ msgstr "None"
 
 msgid "无匹配选项"
 msgstr "No matching options"
+
+msgid "无法识别当前工程目录"
+msgstr ""
 
 msgid "日语"
 msgstr "Japanese"
@@ -1418,6 +1658,9 @@ msgstr "General dialogue"
 msgid "普通对话，显示角色名"
 msgstr "Normal dialogue, role name shown"
 
+msgid "暂停运镜"
+msgstr ""
+
 msgid "暂无变量快照"
 msgstr "No variable snapshot"
 
@@ -1432,6 +1675,9 @@ msgstr "More options"
 
 msgid "更多配置"
 msgstr "More config"
+
+msgid "更新预设"
+msgstr ""
 
 msgid "替换 UI 样式标签"
 msgstr "Replace UI style tags"
@@ -1460,8 +1706,23 @@ msgstr "Execute next sentence after this"
 msgid "本句执行后等待"
 msgstr "Wait after this sentence"
 
+msgid "本句文字颜色"
+msgstr ""
+
 msgid "本场景内唯一的 label 名称"
 msgstr "Unique label name in this scene"
+
+msgid "本工程 · 立绘"
+msgstr ""
+
+msgid "本工程 · 背景"
+msgstr ""
+
+msgid "本工程 · 通用"
+msgstr ""
+
+msgid "本段时长（秒）"
+msgstr ""
 
 msgid "条件执行"
 msgstr "Conditional execution"
@@ -1471,6 +1732,12 @@ msgstr "From live preview snapshot"
 
 msgid "查看展示到 WebGAL 主页的指引"
 msgstr "See how to feature your game on the WebGAL homepage"
+
+msgid "查看本段终点"
+msgstr ""
+
+msgid "查看起点"
+msgstr ""
 
 msgid "查看迁移文档"
 msgstr "View migration guide"
@@ -1565,11 +1832,17 @@ msgstr "Regex flags"
 msgid "正在上传"
 msgstr "Uploading"
 
+msgid "正在创建…"
+msgstr ""
+
 msgid "正在加载模板配置"
 msgstr "Loading template configuration"
 
 msgid "正在读取用户数据设置"
 msgstr "Reading user data settings"
+
+msgid "正在载入运镜前画面…"
+msgstr ""
 
 msgid "正常"
 msgstr "Normal"
@@ -1691,6 +1964,9 @@ msgstr "Clear figure"
 msgid "清除角色名，留空角色名的语句不再显示角色名"
 msgstr "Clear the role name; lines that leave the role name blank no longer show one"
 
+msgid "清除选择"
+msgstr ""
+
 msgid "游戏"
 msgstr "Games"
 
@@ -1721,6 +1997,12 @@ msgstr "Game ID"
 msgid "游戏配置"
 msgstr "Game configuration"
 
+msgid "游戏预览尚未连接。打开游戏预览后，重新载入画面。"
+msgstr ""
+
+msgid "游戏预览画布尚未就绪。"
+msgstr ""
+
 msgid "源代码"
 msgstr "Source code"
 
@@ -1729,6 +2011,12 @@ msgstr "Screen"
 
 msgid "滤镜"
 msgstr "Filter"
+
+msgid "滤镜参数"
+msgstr ""
+
+msgid "灯光"
+msgstr ""
 
 msgid "点击或拖拽文件至此上传"
 msgstr "Click or drag file to this area to upload"
@@ -1763,11 +2051,23 @@ msgstr "User directory mode"
 msgid "由上一句的 next 连续执行"
 msgstr "Continuously executed by the previous sentence's next"
 
+msgid "电影感滤镜"
+msgstr ""
+
+msgid "电影感滤镜 · 本工程预设"
+msgstr ""
+
 msgid "电影模式"
 msgstr "Film mode"
 
 msgid "电影模式值"
 msgstr "Film mode value"
+
+msgid "画面坐标"
+msgstr ""
+
+msgid "留在本句执行运镜"
+msgstr ""
 
 msgid "留空使用默认值"
 msgstr "Leave empty to use default"
@@ -1777,6 +2077,12 @@ msgstr "Leave empty to return nothing. Accepts a number, true/false, a string or
 
 msgid "百分比。 0-100 有效"
 msgstr "Percentage. 0-100 valid"
+
+msgid "目前修改整体联动参数，各对象的独立大小和位置差异会保留。"
+msgstr ""
+
+msgid "目前只修改所选对象，其他对象保持现有画面。切换选择不会还原画面。本段时长和缓动为所有对象共用。"
+msgstr ""
 
 msgid "目前没有打开任何文件"
 msgstr "No file currently open"
@@ -1841,8 +2147,17 @@ msgstr "Disable skipping video"
 msgid "禁用"
 msgstr "Disabled"
 
+msgid "秒"
+msgstr ""
+
 msgid "移动到回收站失败"
 msgstr "Failed to move to Trash"
+
+msgid "移动对象"
+msgstr ""
+
+msgid "立即执行下一句"
+msgstr ""
 
 msgid "立即注视"
 msgstr "Focus instantly"
@@ -1868,6 +2183,9 @@ msgstr "Figure file"
 msgid "立绘清除参数"
 msgstr "Figure clear parameter"
 
+msgid "第 {0} 段 · {editingLabel}"
+msgstr ""
+
 msgid "等待"
 msgstr "Wait"
 
@@ -1877,8 +2195,20 @@ msgstr "Wait for a while"
 msgid "等待时间（单位为毫秒）"
 msgstr "Wait time (ms)"
 
+msgid "等效立绘参数"
+msgstr ""
+
+msgid "等效立绘参数 · 第 {0} 段终点"
+msgstr ""
+
+msgid "等比缩放（%）"
+msgstr ""
+
 msgid "简体中文"
 msgstr "Simplified Chinese"
+
+msgid "粘贴 JSON、setTransform 代码或 -transform={…}"
+msgstr ""
 
 msgid "红色通道"
 msgstr "Red channel"
@@ -1906,6 +2236,9 @@ msgstr "Bounce out"
 
 msgid "结束后保持"
 msgstr "Hold after end"
+
+msgid "结束后自动继续"
+msgstr ""
 
 msgid "结束当前 BGM 的播放"
 msgstr "Stop playing current BGM"
@@ -1943,8 +2276,17 @@ msgstr "Ease out"
 msgid "缓动类型"
 msgstr "Ease type"
 
+msgid "缓慢拉远"
+msgstr ""
+
+msgid "缓慢推近"
+msgstr ""
+
 msgid "编辑图标"
 msgstr "Edit icon"
+
+msgid "编辑对象 {name}"
+msgstr ""
 
 msgid "编辑更多选项"
 msgstr "Edit more options"
@@ -1961,11 +2303,23 @@ msgstr "Edit game"
 msgid "编辑组件"
 msgstr "Edit component"
 
+msgid "编辑运镜"
+msgstr ""
+
+msgid "编辑项目预设"
+msgstr ""
+
 msgid "繁体中文"
 msgstr "Traditional Chinese"
 
 msgid "缩放"
 msgstr "Scale"
+
+msgid "缩放（倍）"
+msgstr ""
+
+msgid "缩放对象"
+msgstr ""
 
 msgid "网格视图"
 msgstr "Grid view"
@@ -1976,8 +2330,23 @@ msgstr "Old film filter"
 msgid "耗时"
 msgstr "Time taken"
 
+msgid "联动 X／Y 缩放"
+msgstr ""
+
 msgid "背景"
 msgstr "Background"
+
+msgid "背景／立绘独立构图"
+msgstr ""
+
+msgid "背景与选定立绘联动推拉、平移和角色取景，支持多段路径与一键恢复构图"
+msgstr ""
+
+msgid "背景和立绘分别记录（默认）"
+msgstr ""
+
+msgid "背景和立绘都能调用全部预设。套用预设会保留位置、缩放等变换。"
+msgstr ""
 
 msgid "背景图像位置"
 msgstr "Background Image Position"
@@ -2027,6 +2396,9 @@ msgstr "Customization"
 msgid "自定义 Live2D 绘制范围"
 msgstr "Custom Live2D drawing area"
 
+msgid "自定义（当前句子）"
+msgstr ""
+
 msgid "自定义值"
 msgstr "Custom Value "
 
@@ -2039,11 +2411,17 @@ msgstr "Custom effect name"
 msgid "自定义级联选择器分隔符"
 msgstr "Custom cascade selector separator"
 
+msgid "自定义路径"
+msgstr ""
+
 msgid "舞台分辨率"
 msgstr "Stage resolution"
 
 msgid "舞台对象控制"
 msgstr "Stage object control"
+
+msgid "舞台整体"
+msgstr ""
 
 msgid "舞台画面"
 msgstr "Stage"
@@ -2090,6 +2468,12 @@ msgstr "Delete the property {0}?"
 msgid "覆盖"
 msgstr "Coverage"
 
+msgid "观察倍率 {0}%"
+msgstr ""
+
+msgid "观察倍率滑块"
+msgstr ""
+
 msgid "角色名，留空以继承上句"
 msgstr "Role name, leave blank to inherit from previous sentence"
 
@@ -2132,6 +2516,12 @@ msgstr "Name of unlocked CG or BGM"
 msgid "解锁鉴赏类型"
 msgstr "Unlock appreciation type"
 
+msgid "记录当前构图"
+msgstr ""
+
+msgid "记录构图"
+msgstr ""
+
 msgid "设置"
 msgstr "Settings"
 
@@ -2156,6 +2546,9 @@ msgstr "This command is not recognized, please open script editing mode to edit 
 msgid "该文件类型不支持预览"
 msgstr "This file type does not support preview"
 
+msgid "该预设已被删除，请重新选择"
+msgstr ""
+
 msgid "语言"
 msgstr "Language"
 
@@ -2165,6 +2558,30 @@ msgstr "Voice"
 msgid "语音音量"
 msgstr "Voice volume"
 
+msgid "请先打开正在播放的剧本：{0}"
+msgstr ""
+
+msgid "请先载入运镜前画面"
+msgstr ""
+
+msgid "请先选择参考立绘"
+msgstr ""
+
+msgid "请先选择对象；需要一起拖动时请开启整体联动"
+msgstr ""
+
+msgid "请先选择对象；需要一起缩放时请开启整体联动"
+msgstr ""
+
+msgid "请刷新游戏预览以载入参数计算器"
+msgstr ""
+
+msgid "请刷新游戏预览以载入新版便捷运镜"
+msgstr ""
+
+msgid "请填写预设名称"
+msgstr ""
+
 msgid "请完整填写每个字体的信息"
 msgstr "Please complete all font information"
 
@@ -2173,6 +2590,15 @@ msgstr "Please enter or select a font name"
 
 msgid "请输入搜索提示词..."
 msgstr "Please enter a search hint..."
+
+msgid "请选择人物"
+msgstr ""
+
+msgid "请选择立绘"
+msgstr ""
+
+msgid "读取当前句子滤镜"
+msgstr ""
 
 msgid "调整前景图片"
 msgstr "Resize foreground image"
@@ -2243,6 +2669,15 @@ msgstr "Jump label"
 msgid "软化（0-1）"
 msgstr "Softness (0-1)"
 
+msgid "载入中…"
+msgstr ""
+
+msgid "载入运镜前画面"
+msgstr ""
+
+msgid "载入运镜前画面超时，请确认游戏预览已打开后重试。"
+msgstr ""
+
 msgid "输入 label 名称"
 msgstr "Enter label name"
 
@@ -2270,8 +2705,41 @@ msgstr "Transition duration (milliseconds)"
 msgid "过滤文件"
 msgstr "Filter files"
 
+msgid "运动缓动"
+msgstr ""
+
 msgid "运行平台"
 msgstr "Platform"
+
+msgid "运镜交互工作区"
+msgstr ""
+
+msgid "运镜后等待点击"
+msgstr ""
+
+msgid "运镜完成后自动进入下一句"
+msgstr ""
+
+msgid "运镜游戏预览"
+msgstr ""
+
+msgid "运镜第 {0} 段"
+msgstr ""
+
+msgid "运镜设置"
+msgstr ""
+
+msgid "运镜路径"
+msgstr ""
+
+msgid "运镜配置无效：{0}"
+msgstr ""
+
+msgid "运镜预览"
+msgstr ""
+
+msgid "运镜预览时间"
+msgstr ""
 
 msgid "返回"
 msgstr "Return"
@@ -2282,6 +2750,9 @@ msgstr "Return value"
 msgid "返回值写入"
 msgstr "Return value goes to"
 
+msgid "还原预览"
+msgstr ""
+
 msgid "进出场动画"
 msgstr "Entry and exit animation"
 
@@ -2290,6 +2761,9 @@ msgstr "Execute Continuously"
 
 msgid "退场时长（单位为毫秒）"
 msgstr "Exit duration (milliseconds)"
+
+msgid "适应窗口"
+msgstr ""
 
 msgid "选择"
 msgstr "Choose"
@@ -2300,6 +2774,9 @@ msgstr "Choose animation"
 msgid "选择动画文件"
 msgstr "Choose animation file"
 
+msgid "选择只切换正在编辑的对象，各对象已做的调整持续保留。整体联动会在这些不同构图上一起移动或缩放。"
+msgstr ""
+
 msgid "选择图片"
 msgstr "Choose image"
 
@@ -2308,6 +2785,9 @@ msgstr "Choose image file"
 
 msgid "选择场景文件"
 msgstr "Choose scene file"
+
+msgid "选择对象"
+msgstr ""
 
 msgid "选择小头像"
 msgstr "Choose avatar"
@@ -2323,6 +2803,9 @@ msgstr "Choose sound effect file"
 
 msgid "选择文件"
 msgstr "Choose file"
+
+msgid "选择本句文字颜色"
+msgstr ""
 
 msgid "选择游戏引擎版本"
 msgstr "Select game engine version"
@@ -2396,6 +2879,15 @@ msgstr "Selection Button Wrapper"
 msgid "透明度（0-1）"
 msgstr "Opacity (0-1)"
 
+msgid "逐渐减速"
+msgstr ""
+
+msgid "逐渐加速"
+msgstr ""
+
+msgid "逐灯选择交互对象，独立设置淡入、淡出与动态投影"
+msgstr ""
+
 msgid "通用"
 msgstr "General"
 
@@ -2447,6 +2939,12 @@ msgstr "Appreciation Asset File"
 msgid "鉴赏音乐"
 msgstr "Appreciation Music"
 
+msgid "锁定 X"
+msgstr ""
+
+msgid "锁定 Y"
+msgstr ""
+
 msgid "长效"
 msgstr "Long-lived"
 
@@ -2479,6 +2977,9 @@ msgstr "Rain"
 
 msgid "雪"
 msgstr "Snow"
+
+msgid "需要镜头在下一句继续运动时，请开启跨语句动画。"
+msgstr ""
 
 msgid "静态"
 msgstr "Static"
@@ -2516,8 +3017,23 @@ msgstr "Preview"
 msgid "预览图标"
 msgstr "Preview icon"
 
+msgid "预览尚未播放到可定位的句子"
+msgstr ""
+
+msgid "预览已还原，剧本参数未改动"
+msgstr ""
+
+msgid "预览时间（秒）"
+msgstr ""
+
 msgid "预览窗口"
 msgstr "Preview window"
+
+msgid "预设名称"
+msgstr ""
+
+msgid "预设管理"
+msgstr ""
 
 msgid "颜色"
 msgstr "Color"
@@ -2539,6 +3055,15 @@ msgstr "Default"
 
 msgid "默认 default"
 msgstr "Default: default"
+
+msgid "默认/不填入"
+msgstr ""
+
+msgid "默认/不填入时按 WebGAL 规则继承效果。套用预设会保留位置、缩放等变换。"
+msgstr ""
+
+msgid "默认/不填入时沿用现有效果。调整已在场的同一资源时，请使用设置变换。"
+msgstr ""
 
 msgid "默认值"
 msgstr "Default value"

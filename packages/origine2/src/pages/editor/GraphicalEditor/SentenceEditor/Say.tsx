@@ -8,7 +8,7 @@ import CommonOptions from "../components/CommonOption";
 import { cloneDeep, debounce } from "lodash";
 import CommonTips from "../components/CommonTips";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@fluentui/react-components";
+import { Button, Switch } from "@fluentui/react-components";
 import { t } from "@lingui/macro";
 import WheelDropdown from "@/pages/editor/GraphicalEditor/components/WheelDropdown";
 import { combineSubmitString } from "@/utils/combineSubmitString";
@@ -66,6 +66,7 @@ export default function Say(props: ISentenceEditorProps) {
     return "default";
   };
   const fontSize = useValue(getInitialFontSize());
+  const textColor = useValue(getArgByKey(props.sentence, "textColor").toString());
 
   const submit = () => {
     const commitValue = currentValue.value.map(e => e.replaceAll('\n', '|').replaceAll(';', '\\;'));
@@ -97,6 +98,7 @@ export default function Say(props: ISentenceEditorProps) {
         {key: "notend", value: isNotend.value},
         {key: "clear", value: isClearSpeaker.value},
         {key: "fontSize", value: (fontSize.value !== "default" ? fontSize.value : "")},
+        {key: "textColor", value: textColor.value},
         ...Array.from(figurePositions.keys())
           .filter((position) => position !== "")
           .map((position) => ({key: position, value: figurePosition.value === position})),
@@ -191,16 +193,38 @@ export default function Say(props: ISentenceEditorProps) {
           )}
         </div>
       ))}
-      {currentValue.value.length < 3 && (
-        <Button onClick={() => {
-          const newList = cloneDeep(currentValue.value);
-          if (newList.length < 3) {
-            newList.push('');
-          }
-          currentValue.set(newList);
-          submit();
-        }}>{t`添加新行`}</Button>
-      )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {currentValue.value.length < 3 && (
+          <Button onClick={() => {
+            const newList = cloneDeep(currentValue.value);
+            if (newList.length < 3) {
+              newList.push('');
+            }
+            currentValue.set(newList);
+            submit();
+          }}>{t`添加新行`}</Button>
+        )}
+        <Switch
+          label={t`本句文字颜色`}
+          checked={Boolean(textColor.value)}
+          onChange={(_, { checked }) => {
+            textColor.set(checked ? "#ffffff" : "");
+            submit();
+          }}
+        />
+        {textColor.value && (
+          <input
+            aria-label={t`选择本句文字颜色`}
+            title={t`选择本句文字颜色`}
+            type="color"
+            value={textColor.value}
+            onChange={(event) => {
+              textColor.set(event.target.value);
+              submit();
+            }}
+          />
+        )}
+      </div>
       <div className={styles.editItem}>
         <CommonOptions key="isNoDialog" title={t`旁白模式`}>
           <TerreToggle

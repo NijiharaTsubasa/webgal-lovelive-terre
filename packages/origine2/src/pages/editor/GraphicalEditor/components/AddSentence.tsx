@@ -6,6 +6,7 @@ import stylesAs from "./addSentence.module.scss";
 import stylesGe from '../graphicalEditor.module.scss';
 import { commandType } from "webgal-parser/src/interface/sceneInterface";
 import { Dismiss24Filled, Dismiss24Regular, bundleIcon } from "@fluentui/react-icons";
+import { isAvailableStageCommand, useExtendedStageFeatures } from "@/utils/projectEngine";
 
 export enum addSentenceType {
   forward,
@@ -39,8 +40,9 @@ export function AddSentenceButton(props: IAddSentenceButtonProps) {
 }
 
 export function AddSentenceDialog(props: IAddSentenceDialogProps) {
+  const extended = useExtendedStageFeatures();
   const DismissIcon = bundleIcon(Dismiss24Filled, Dismiss24Regular);
-  const addSentenceButtons = sentenceEditorConfig.filter(e => e.type !== commandType.comment).map(sentenceConfig => {
+  const addSentenceButtons = sentenceEditorConfig.filter(e => e.type !== commandType.comment && isAvailableStageCommand(e.type, extended)).map(sentenceConfig => {
     return <div className={stylesAs.sentenceTypeButton} key={sentenceConfig.type} onClick={() => {
       props.onChoose(sentenceConfig.initialText());
       props.onOpenChange(false);

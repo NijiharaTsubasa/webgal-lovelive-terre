@@ -1,4 +1,5 @@
 import CommonOptions from "../components/CommonOption";
+import { CinematicFilterControl } from "../components/CinematicFilterControl";
 import { ISentenceEditorProps } from "./index";
 import styles from "./sentenceEditor.module.scss";
 import ChooseFile from "../../ChooseFile/ChooseFile";
@@ -16,7 +17,7 @@ import { combineSubmitString } from "@/utils/combineSubmitString";
 import { extNameMap } from "../../ChooseFile/chooseFileConfig";
 import SearchableCascader from "@/pages/editor/GraphicalEditor/components/SearchableCascader";
 import { useEaseTypeOptions } from "@/hooks/useEaseTypeOptions";
-import { EditorPreviewClient } from "@/utils/editorPreviewClient";
+import { EditorPreviewClient, normalizeSceneName } from "@/utils/editorPreviewClient";
 import { OptionCategory } from "../components/OptionCategory";
 import { AssetPreview } from "../components/AssetPreview";
 import { useGlobalEffectEditor } from "@/hooks/useGlobalEffectEditor";
@@ -42,6 +43,68 @@ declare global {
   interface Window {
     __webgalLoveLiveSharedNamedOptions?: () => Promise<SharedNamedOption[]>;
   }
+}
+
+interface FigureSliderOptionProps {
+  title: string;
+  placeholder: string;
+  field: ReturnType<typeof useValue<string | number>>;
+  onCommit: () => void;
+  defaultValue: number;
+  min?: number;
+  max: number;
+  step: number;
+  logarithmic?: boolean;
+}
+
+function FigureSliderOption({
+  title, placeholder, field, onCommit, defaultValue, min = 0, max, step, logarithmic = false,
+}: FigureSliderOptionProps) {
+  const sliderChanged = useRef(false);
+  const inputValue = field.value === "" ? defaultValue : Number(field.value);
+  const numericValue = Number.isFinite(inputValue) ? inputValue : defaultValue;
+  const sliderMax = logarithmic ? max : Math.max(max, numericValue);
+  const sliderValue = Math.min(sliderMax, Math.max(min, numericValue));
+  const logMax = Math.log1p(max);
+
+  const commitSlider = () => {
+    if (sliderChanged.current) {
+      sliderChanged.current = false;
+      onCommit();
+    }
+  };
+
+  return <CommonOptions title={title}>
+    <div style={{ width: "100%" }}>
+      <Input
+        aria-label={title}
+        placeholder={placeholder}
+        value={String(field.value)}
+        onChange={(_, data) => field.set(data.value)}
+        onBlur={onCommit}
+        style={{ width: "100%" }}
+      />
+      <input
+        type="range"
+        aria-label={title}
+        aria-valuetext={logarithmic ? `${numericValue} ms` : undefined}
+        min={min}
+        max={logarithmic ? 1 : sliderMax}
+        step={logarithmic ? 0.001 : step}
+        value={logarithmic ? Math.log1p(sliderValue) / logMax : sliderValue}
+        style={{ width: "100%" }}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          sliderChanged.current = true;
+          field.set(logarithmic ? String(Math.round(Math.expm1(Number(value) * logMax) / step) * step) : value);
+        }}
+        onPointerUp={commitSlider}
+        onPointerCancel={commitSlider}
+        onKeyUp={commitSlider}
+        onBlur={commitSlider}
+      />
+    </div>
+  </CommonOptions>;
 }
 
 // eslint-disable-next-line complexity
@@ -200,7 +263,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   }, [focus.value]);
   const focusX = useValue(focusParam?.x ?? "");
   const focusY = useValue(focusParam?.y ?? "");
-  const focusInstant = useValue(focusParam?.instant ?? "");
+  const focusInstant = useValue(String(focusParam?.instant ?? ""));
   const updateFocusParam = (): string => {
     const params: { [key: string]: any } = {
       x: focusX.value,
@@ -534,7 +597,12 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
       submit();
     } else if (event.action === 'preview') {
       const target = id.value || `fig-${figurePosition.value || 'center'}`;
-      EditorPreviewClient.setEffect({ target, transform: event.value, phase: 'preview' });
+      EditorPreviewClient.setEffect({
+        target,
+        transform: event.value,
+        phase: 'preview',
+        figureOrigin: { startLine: props.sentence.startLine, sceneName: normalizeSceneName(props.targetPath) },
+      });
     } else {
       const values = { enterAnimation, exitAnimation, duration, enterDuration, exitDuration, ease, blendMode };
       values[event.key].set(event.value as never);
@@ -665,84 +733,80 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
             </CommonOptions>
           </OptionCategory>
           <OptionCategory key="blinkOptionGroup" title={t`眨眼`}>
-            <CommonOptions key="blinkIntervalOption" title={t`眨眼间隔(毫秒)`}>
-              <Input
-                placeholder={t`默认值24小时`}
-                value={blinkInterval.value.toString()}
-                onChange={(_, data) => {
-                  blinkInterval.set(data.value);
-                }}
-                onBlur={submit}
-              />
-            </CommonOptions>
-            <CommonOptions key="blinkIntervalRandomOption" title={t`眨眼间隔随机变化(毫秒)`}>
-              <Input
-                placeholder={t`默认值1000`}
-                value={blinkIntervalRandom.value.toString()}
-                onChange={(_, data) => {
-                  blinkIntervalRandom.set(data.value);
-                }}
-                onBlur={submit}
-              />
-            </CommonOptions>
-            <CommonOptions key="openingDurationOption" title={t`睁眼(毫秒)`}>
-              <Input
-                placeholder={t`默认值150`}
-                value={openingDuration.value.toString()}
-                onChange={(_, data) => {
-                  openingDuration.set(data.value);
-                }}
-                onBlur={submit}
-              />
-            </CommonOptions>
-            <CommonOptions key="closingDurationOption" title={t`闭眼(毫秒)`}>
-              <Input
-                placeholder={t`默认值100`}
-                value={closingDuration.value.toString()}
-                onChange={(_, data) => {
-                  closingDuration.set(data.value);
-                }}
-                onBlur={submit}
-              />
-            </CommonOptions>
-            <CommonOptions key="closedDurationOption" title={t`保持闭眼(毫秒)`}>
-              <Input
-                placeholder={t`默认值50`}
-                value={closedDuration.value.toString()}
-                onChange={(_, data) => {
-                  closedDuration.set(data.value);
-                }}
-                onBlur={submit}
-              />
-            </CommonOptions>
+            <FigureSliderOption
+              title={t`眨眼间隔(毫秒)`}
+              placeholder={t`默认值24小时`}
+              field={blinkInterval}
+              onCommit={submit}
+              defaultValue={86_400_000}
+              max={86_400_000}
+              step={50}
+              logarithmic
+            />
+            <FigureSliderOption
+              title={t`眨眼间隔随机变化(毫秒)`}
+              placeholder={t`默认值1000`}
+              field={blinkIntervalRandom}
+              onCommit={submit}
+              defaultValue={1000}
+              max={5000}
+              step={50}
+            />
+            <FigureSliderOption
+              title={t`睁眼(毫秒)`}
+              placeholder={t`默认值150`}
+              field={openingDuration}
+              onCommit={submit}
+              defaultValue={150}
+              max={2000}
+              step={10}
+            />
+            <FigureSliderOption
+              title={t`闭眼(毫秒)`}
+              placeholder={t`默认值100`}
+              field={closingDuration}
+              onCommit={submit}
+              defaultValue={100}
+              max={2000}
+              step={10}
+            />
+            <FigureSliderOption
+              title={t`保持闭眼(毫秒)`}
+              placeholder={t`默认值50`}
+              field={closedDuration}
+              onCommit={submit}
+              defaultValue={50}
+              max={2000}
+              step={10}
+            />
           </OptionCategory>
           <OptionCategory key="focusOptionGroup" title={t`注视`}>
-            <CommonOptions key="focusXOption" title={t`注视点X(-1~1)`}>
-              <Input
-                placeholder={t`默认值0`}
-                value={focusX.value.toString()}
-                onChange={(_, data) => {
-                  focusX.set(data.value);
-                }}
-                onBlur={submit}
-              />
-            </CommonOptions>
-            <CommonOptions key="focusYOption" title={t`注视点Y(-1~1)`}>
-              <Input
-                placeholder={t`默认值0`}
-                value={focusY.value.toString()}
-                onChange={(_, data) => {
-                  focusY.set(data.value);
-                }}
-                onBlur={submit}
-              />
-            </CommonOptions>
+            <FigureSliderOption
+              title={t`注视点X(-1~1)`}
+              placeholder={t`默认值0`}
+              field={focusX}
+              onCommit={submit}
+              defaultValue={0}
+              min={-1}
+              max={1}
+              step={0.01}
+            />
+            <FigureSliderOption
+              title={t`注视点Y(-1~1)`}
+              placeholder={t`默认值0`}
+              field={focusY}
+              onCommit={submit}
+              defaultValue={0}
+              min={-1}
+              max={1}
+              step={0.01}
+            />
             <CommonOptions key="focusInstantOption" title={t`立即注视`}>
               <WheelDropdown
                 options={focusInstantOptions}
                 value={focusInstant.value.toString()}
                 onValueChange={(newValue) => {
-                  focusInstant.set(newValue);
+                  focusInstant.set(newValue ?? "");
                   submit();
                 }}
               />
@@ -927,6 +991,10 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         />
       </CommonOptions>
       {props.extraOptions}
+      <CinematicFilterControl category="figure" targetPath={props.targetPath} value={json.value} onChange={(value) => {
+        json.set(value);
+        submit();
+      }} />
     </div>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { hasExtendedStageFeatures } from '@/utils/projectEngine';
 /* ----------------------------------------------------------------------------
  * Copyright (c) 2024 OpenWebGAL
  * Modified from https://github.com/TypeFox/monaco-languageclient/blob/main/
@@ -21,9 +22,12 @@ import getConfigurationServiceOverride, {
 } from '@codingame/monaco-vscode-configuration-service-override';
 import './extension';
 import { getWsUrl } from '@/utils/getWsUrl';
-import useEditorStore, { registerSubPageChangedCallback } from '@/store/useEditorStore';
+import useEditorStore from '@/store/useEditorStore';
 
 let initialized = false;
+const commandsWithoutContent = new Set(['end', 'pixiInit', 'showVars']);
+const initialRetryDelay = 500;
+const maximumRetryDelay = 8000;
 
 export const configureMonacoWorkers = async () => {
   useWorkerFactory();
@@ -71,38 +75,126 @@ export const runClient = async () => {
     mimetypes: ['application/webgalscript'],
   });
 
-  initWebSocketAndStartClient(getWsUrl('api/lsp2'));
+  const { editorScriptConfig } = await import('./commands');
+  initWebSocketAndStartClient(getWsUrl('api/lsp2'), editorScriptConfig.map(({ scriptString }) => scriptString));
 };
 
 const sendBasePathToLSP = (client: MonacoLanguageClient, gameName: string) => {
-  client.sendRequest('textDocument/setBasePath', { basePath: `games/${gameName}/game/` });
+  return client.sendRequest('textDocument/setBasePath', { basePath: `games/${gameName}/game/` });
 };
 
-/** parameterized version , support all languageId */
-export const initWebSocketAndStartClient = (url: string): WebSocket => {
-  const webSocket = new WebSocket(url);
-  webSocket.onopen = () => {
-    const socket = toSocket(webSocket);
-    const reader = new WebSocketMessageReader(socket);
-    const writer = new WebSocketMessageWriter(socket);
-    const languageClient = createLanguageClient({
-      // @ts-ignore
-      reader, // @ts-ignore
-      writer,
-    });
-    languageClient.onRequest('textDocument/completion', () => {
-      console.log('received completion request from server');
-      vscode.commands.executeCommand('editor.action.triggerSuggest', { auto: true });
-    });
-    registerSubPageChangedCallback((subPage) => {
-      sendBasePathToLSP(languageClient, subPage);
-    });
-    reader.onClose(() => languageClient.stop());
-    languageClient.start();
-
-    sendBasePathToLSP(languageClient, useEditorStore.getState().subPage);
+export const initWebSocketAndStartClient = (url: string, commandNames: readonly string[]): monaco.IDisposable => {
+  const state = {
+    ready: false,
+    disposed: false,
+    socket: undefined as WebSocket | undefined,
+    client: undefined as MonacoLanguageClient | undefined,
+    retry: undefined as number | undefined,
+    delay: initialRetryDelay,
   };
-  return webSocket;
+  (globalThis as typeof globalThis & { BeifengScriptCompletion?: typeof state }).BeifengScriptCompletion = state;
+  const extended = new Set(['setCamera', 'setLighting']);
+
+  const fallback = monaco.languages.registerCompletionItemProvider('webgal', {
+    provideCompletionItems(model, position) {
+      const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
+      if (!/^\s*[A-Za-z_]*$/.test(before)) return { suggestions: [] };
+      const word = model.getWordUntilPosition(position);
+      const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
+
+      return {
+        suggestions: commandNames
+          .filter((name) => extended.has(name) ? hasExtendedStageFeatures() : !state.ready)
+          .map((name) => ({
+            label: name,
+            kind: monaco.languages.CompletionItemKind.Function,
+            insertText: name + (commandsWithoutContent.has(name) ? ';' : ':'),
+            range,
+            detail: extended.has(name) ? '二改演出命令' : 'WebGAL 命令',
+          })),
+      };
+    },
+  });
+
+  const stop = (client: MonacoLanguageClient | undefined) => {
+    if (client) void Promise.resolve().then(() => client.stop()).catch(() => {});
+  };
+  const basePath = () => {
+    if (state.ready && state.client) {
+      void Promise.resolve(sendBasePathToLSP(state.client, useEditorStore.getState().subPage)).catch(() => {});
+    }
+  };
+  const unsubscribe = useEditorStore.subscribe((current, previous) => {
+    if (current.subPage !== previous.subPage) basePath();
+  });
+
+  function schedule(socket: WebSocket) {
+    if (state.disposed || state.socket !== socket) return;
+    state.ready = false;
+    const client = state.client;
+    state.client = undefined;
+    stop(client);
+    if (state.retry !== undefined) return;
+    const delay = state.delay;
+    state.delay = Math.min(maximumRetryDelay, delay * 2);
+    state.retry = window.setTimeout(() => {
+      state.retry = undefined;
+      connect();
+    }, delay);
+    if (socket.readyState < WebSocket.CLOSING) socket.close();
+  }
+
+  function connect() {
+    if (state.disposed || !url) return;
+    const webSocket = new WebSocket(url);
+    state.socket = webSocket;
+    webSocket.addEventListener('error', () => schedule(webSocket));
+    webSocket.addEventListener('close', () => schedule(webSocket));
+    webSocket.addEventListener('open', () => {
+      if (state.disposed || state.socket !== webSocket) {
+        webSocket.close();
+        return;
+      }
+      const socket = toSocket(webSocket);
+      const client = createLanguageClient({
+        // @ts-ignore
+        reader: new WebSocketMessageReader(socket),
+        // @ts-ignore
+        writer: new WebSocketMessageWriter(socket),
+      });
+      state.client = client;
+      client.onRequest('textDocument/completion', () =>
+        vscode.commands.executeCommand('editor.action.triggerSuggest', { auto: true }));
+
+      void Promise.resolve(client.start()).then(() => {
+        if (state.disposed || state.socket !== webSocket || state.client !== client) {
+          stop(client);
+          return;
+        }
+        state.ready = true;
+        state.delay = initialRetryDelay;
+        basePath();
+      }, () => schedule(webSocket));
+    });
+  }
+
+  const dispose = () => {
+    if (state.disposed) return;
+    state.disposed = true;
+    state.ready = false;
+    window.clearTimeout(state.retry);
+    state.retry = undefined;
+    const client = state.client;
+    state.client = undefined;
+    stop(client);
+    state.socket?.close();
+    fallback.dispose();
+    unsubscribe();
+    window.removeEventListener('pagehide', dispose);
+  };
+  window.addEventListener('pagehide', dispose, { once: true });
+  connect();
+  return { dispose };
 };
 
 export const createLanguageClient = (transports: MessageTransports): MonacoLanguageClient => {
@@ -114,7 +206,7 @@ export const createLanguageClient = (transports: MessageTransports): MonacoLangu
       // disable the default error handler
       errorHandler: {
         error: () => ({ action: ErrorAction.Continue }),
-        closed: () => ({ action: CloseAction.Restart }),
+        closed: () => ({ action: CloseAction.DoNotRestart, handled: true }),
       },
     },
     // create a language client connection from the JSON RPC connection on demand

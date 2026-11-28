@@ -1,3 +1,4 @@
+import type { LocatePlayingSentence } from '@/utils/eventBus';
 import * as monaco from 'monaco-editor';
 import Editor, { Monaco } from '@monaco-editor/react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -8,7 +9,7 @@ import debounce from 'lodash/debounce';
 
 // 语法高亮文件
 import { editorLineHolder, lspSceneName, WG_ORIGINE_RUNTIME } from '../../../runtime/WG_ORIGINE_RUNTIME';
-import { EditorPreviewClient } from '../../../utils/editorPreviewClient';
+import { EditorPreviewClient, normalizeSceneName } from '../../../utils/editorPreviewClient';
 import { eventBus } from '@/utils/eventBus';
 import useEditorStore from '@/store/useEditorStore';
 import { useGameEditorContext } from '@/store/useGameEditorStore';
@@ -155,6 +156,16 @@ export default function TextEditor(props: ITextEditorProps) {
       eventBus.off('editor:sync-current-line', syncCurrentLine);
     };
   }, [syncCurrentLine]);
+
+  useEffect(() => {
+    const locate = (detail: LocatePlayingSentence) => {
+      if (props.isHide || normalizeSceneName(props.targetPath) !== detail.sceneName || !editorRef.current) return;
+      editorRef.current.revealLineInCenter(detail.line, monaco.editor.ScrollType.Immediate);
+      detail.handled = true;
+    };
+    eventBus.on('editor:locate-playing-sentence', locate);
+    return () => eventBus.off('editor:locate-playing-sentence', locate);
+  }, [props.targetPath, props.isHide]);
 
   function updateEditData() {
     const path = props.targetPath;

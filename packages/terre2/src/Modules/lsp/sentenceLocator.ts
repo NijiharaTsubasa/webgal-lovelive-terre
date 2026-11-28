@@ -2,7 +2,7 @@ import {
   IScene,
   ISentence,
 } from 'webgal-parser/build/types/interface/sceneInterface';
-import { webgalParser } from '../../util/webgal-parser';
+import { parseWebgalScene } from '../../util/webgal-parser';
 
 /**
  * 一条语句可能跨越脚本文件的多行：首行写命令和内容，其后若干条以空白开头、
@@ -18,7 +18,7 @@ import { webgalParser } from '../../util/webgal-parser';
 
 /** 解析整篇文档，只返回真正的语句（跳过续行占位） */
 export function parseSentences(text: string, uri: string): ISentence[] {
-  const scene: IScene = webgalParser.parse(text, 'scene.txt', uri);
+  const scene: IScene = parseWebgalScene(text, 'scene.txt', uri);
   return scene.sentenceList.filter((sentence) => !sentence.isLineBreakHolder);
 }
 

@@ -27,6 +27,7 @@ import {
 } from './assets.dto';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { _open } from '../../util/open';
+import { saveCinematicProjectPresets } from './cinematic-project-presets';
 
 @Controller('api/assets')
 @ApiTags('Assets')
@@ -181,6 +182,13 @@ export class AssetsController {
     const path = editTextFileData.path;
     const filePath = this.webgalFs.getPathFromRoot(`public/${path}`);
     return this.webgalFs.updateTextFile(filePath, editTextFileData.textFile);
+  }
+
+  @Post('cinematic-project-presets')
+  @ApiOperation({ summary: 'Save cinematic project presets' })
+  async saveCinematicProjectPresets(@Body() body: unknown) {
+    const gamesRoot = this.webgalFs.getPathFromRoot('public/games');
+    return saveCinematicProjectPresets(gamesRoot, body);
   }
 
   @Get('getImageDimensions/:imagePath(*)')

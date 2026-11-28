@@ -1,4 +1,5 @@
 import CommonOptions from "../components/CommonOption";
+import { CinematicFilterControl } from "../components/CinematicFilterControl";
 import {ISentenceEditorProps} from "./index";
 import styles from "./sentenceEditor.module.scss";
 import ChooseFile from "../../ChooseFile/ChooseFile";
@@ -165,6 +166,10 @@ export default function ChangeBg(props: ISentenceEditorProps) {
         offText={t`本句执行后等待`} isChecked={isGoNext.value}/>
       </CommonOptions>
       {props.extraOptions}
+      <CinematicFilterControl category="background" targetPath={props.targetPath} value={json.value} onChange={(value) => {
+        json.set(value);
+        submit();
+      }} />
     </div>
   </div>;
 }

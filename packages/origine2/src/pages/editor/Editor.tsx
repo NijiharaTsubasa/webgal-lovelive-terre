@@ -5,8 +5,10 @@ import MainArea from "./MainArea/MainArea";
 import useEditorStore from "@/store/useEditorStore";
 import { useGameEditorContext } from "@/store/useGameEditorStore";
 import FastPreviewTimeoutDialog from "./FastPreviewTimeoutDialog";
+import { useLoadProjectEngine } from "@/utils/projectEngine";
 
 export default function Editor() {
+  useLoadProjectEngine();
   const isAutoHideToolbar = useEditorStore.use.isAutoHideToolbar();
   const updateCurrentTopbarTab = useGameEditorContext((state) => state.updateCurrentTopbarTab);
 

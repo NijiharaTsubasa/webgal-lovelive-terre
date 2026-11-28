@@ -25,7 +25,8 @@ import {
   SwitchThemes, Transform,
   VideoTwo,
   RightSmallUp,
-  TrendingUp
+  TrendingUp,
+  SunOne
 } from "@icon-park/react";
 import ChangeBg from "./ChangeBg";
 import ChangeFigure from "./ChangeFigure";
@@ -49,6 +50,11 @@ import styles from "./sentenceEditor.module.scss";
 import GetUserInput from "@/pages/editor/GraphicalEditor/SentenceEditor/GetUserInput";
 import CallSteam from "@/pages/editor/GraphicalEditor/SentenceEditor/CallSteam";
 import SetTempAnimation from "@/pages/editor/GraphicalEditor/SentenceEditor/SetTempAnimation";
+import SetCamera from './SetCamera';
+import SetLighting from './SetLighting';
+import { defaultCameraConfig } from '../utils/cameraEditor';
+import { defaultLightingConfig, lightingSentence } from '../utils/lightingEditor';
+import { cameraCommandType, lightingCommandType } from '@/webgalscript/commands';
 import Wait from "@/pages/editor/GraphicalEditor/SentenceEditor/Wait";
 import BasicCommands from "@/pages/editor/GraphicalEditor/SentenceEditor/BasicCommands";
 import { t } from "@lingui/macro";
@@ -56,6 +62,7 @@ import { t } from "@lingui/macro";
 export interface ISentenceEditorProps {
   sentence: ISentence;
   onSubmit: (newSentence: string) => void;
+  onInsertAfter?: (newSentence: string) => Promise<void>;
   index:number;
   targetPath: string;
   sceneLabels?: string[];
@@ -105,6 +112,22 @@ export const sentenceEditorConfig: ISentenceEditorConfig[] = [
     component: ChangeFigure,
     icon: <People theme="multi-color" className={styles.iconSvg} size="24"/>,
     descText: () => t`添加或切换指定位置的立绘`
+  },
+  {
+    type: cameraCommandType,
+    title: () => t`便捷运镜`,
+    initialText: () => `setCamera:${JSON.stringify(defaultCameraConfig)} -continue;`,
+    component: SetCamera,
+    icon: <VideoTwo theme="multi-color" className={styles.iconSvg} size="24"/>,
+    descText: () => t`背景与选定立绘联动推拉、平移和角色取景，支持多段路径与一键恢复构图`,
+  },
+  {
+    type: lightingCommandType,
+    title: () => t`灯光`,
+    initialText: () => lightingSentence(defaultLightingConfig, { args: [{ key: 'next', value: true }], inlineComment: '' }),
+    component: SetLighting,
+    icon: <SunOne className={styles.iconSvg} theme="multi-color" size="24" />,
+    descText: () => t`逐灯选择交互对象，独立设置淡入、淡出与动态投影`,
   },
   {
     type: commandType.setAnimation,

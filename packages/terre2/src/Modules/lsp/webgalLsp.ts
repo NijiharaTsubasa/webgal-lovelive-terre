@@ -20,6 +20,7 @@ import {
 } from './semanticToken';
 import { complete, checkTriggerCompletion } from './completion';
 import { collectDiagnostics } from './diagnostics';
+import { getProjectEngine } from '../manage-game/project-engine';
 
 export function createWsConnection(
   reader: MessageReader,
@@ -34,6 +35,7 @@ export function createWsConnection(
   );
 
   let basePath = '';
+  let projectEngine: ReturnType<typeof getProjectEngine> = Promise.resolve('other');
 
   const hasConfigurationCapability = false;
   let hasWorkspaceFolderCapability = false;
@@ -116,6 +118,8 @@ export function createWsConnection(
     'textDocument/setBasePath',
     (params: { basePath: string }) => {
       basePath = params.basePath;
+      const game = /^games\/([^/]+)\/game\/$/.exec(basePath)?.[1];
+      projectEngine = getProjectEngine(game ?? '');
     },
   );
 
@@ -232,7 +236,9 @@ export function createWsConnection(
   connection.onCompletion(
     async (params: CompletionParams): Promise<CompletionItem[]> => {
       const document = documents.get(params.textDocument.uri);
-      return await complete(params, document, basePath);
+      const path = basePath;
+      const engine = await projectEngine;
+      return await complete(params, document, path, engine !== 'other');
     },
   );
 

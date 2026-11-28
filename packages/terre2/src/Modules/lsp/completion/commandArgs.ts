@@ -42,6 +42,8 @@ export enum commandType {
   wait = 33,
   callSteam = 34,
   return = 35,
+  setLighting = 9001,
+  setCamera = 9002,
 }
 
 export function markdown(content: string): MarkupContent {

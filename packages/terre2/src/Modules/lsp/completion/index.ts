@@ -9,7 +9,8 @@ import {
   IScene,
   ISentence,
 } from 'webgal-parser/build/types/interface/sceneInterface';
-import { webgalParser } from '../../../util/webgal-parser';
+import { cameraPayload, lightingPayload } from '@webgal/editor-preview-protocol';
+import { parseWebgalScene } from '../../../util/webgal-parser';
 import {
   handleAnimationFileSuggestions,
   handleFileSuggestions,
@@ -101,19 +102,14 @@ function suggestVariables(params: CompletionParams) {
  */
 function resolveSentencesAtCursor(
   params: CompletionParams,
-  document: TextDocument,
+  sentence: ISentence | undefined,
   linePrefix: string,
 ): ISentence[] {
-  const sentence = findSentenceByLine(
-    parseSentences(document.getText(), params.textDocument.uri),
-    params.position.line,
-  );
-
   if (sentence && sentence.startLine !== params.position.line) {
     return [sentence];
   }
 
-  const scene: IScene = webgalParser.parse(
+  const scene: IScene = parseWebgalScene(
     linePrefix,
     'scene.txt',
     params.textDocument.uri,
@@ -125,12 +121,27 @@ export async function complete(
   params: CompletionParams,
   document: TextDocument,
   basePath: string,
+  extendedStageFeatures = false,
 ) {
   const position = params.position;
   const line = document.getText({
     start: { line: position.line, character: 0 },
     end: position,
   });
+
+  const sentence = findSentenceByLine(parseSentences(document.getText(), params.textDocument.uri), position.line);
+  if ((!sentence || sentence.startLine === position.line) && /^\s*\w*$/.test(line)) return getCommands(extendedStageFeatures);
+  const structuredCommand = Number(sentence?.command);
+  if (sentence && (structuredCommand === commandType.setCamera || structuredCommand === commandType.setLighting)) {
+    if (!extendedStageFeatures) return [];
+    const prefix = document.getText({ start: { line: sentence.startLine, character: 0 }, end: position });
+    const payload = (structuredCommand === commandType.setLighting ? lightingPayload : cameraPayload)(prefix);
+    if (payload && payload.end >= 0) {
+      const tail = prefix.slice(payload.end);
+      if (!/(?<!\\);/.test(tail) && /\s-\w*$/.test(tail)) return getArgsKey(tail, structuredCommand);
+    }
+    return [];
+  }
 
   // If cursor after comment region, disable completion
   if (line.includes(';') && position.character > line.indexOf(';')) {
@@ -141,17 +152,11 @@ export async function complete(
     return suggestVariables(params);
   }
 
-  // If there's no ':' and cursor position is at the start of line
-  // consider waiting for a new command
-  if (line.match('^\\w*$')) {
-    return getCommands();
-  }
-
   let suggestions: CompletionItem[] = [];
 
   // FIXME: Known bug: `getUserInput` returns commandType 0 (say)
   // FIXME: Known bug: `setTransition` returns commandType 0 (say)
-  const sentences = resolveSentencesAtCursor(params, document, line);
+  const sentences = resolveSentencesAtCursor(params, sentence, line);
 
   // Currently, there SHOULD be only one sentence. But we still handle
   // potential modifications to the language specification.

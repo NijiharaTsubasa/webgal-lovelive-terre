@@ -1,13 +1,16 @@
+import type { LocatePlayingSentence } from '@/utils/eventBus';
+import { flushSync } from "react-dom";
 import { parseScene } from "./parser";
 import axios from "axios";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { EditorPreviewClient } from "../../../utils/editorPreviewClient";
+import { EditorPreviewClient, normalizeSceneName } from "../../../utils/editorPreviewClient";
 import { mergeToString, replaceLineRange, splitToArray } from "./utils/sceneTextProcessor";
 import { sceneTextPreProcess } from "webgal-parser";
 import styles from "./graphicalEditor.module.scss";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import { sentenceEditorConfig, sentenceEditorDefault } from "./SentenceEditor";
+import { isAvailableStageCommand, useExtendedStageFeatures } from "@/utils/projectEngine";
 import { commandType, type ISentence } from "webgal-parser/src/interface/sceneInterface";
 import { DeleteFive, Sort, DownOne, RightOne, Play, LinkOne } from "@icon-park/react";
 import { AddSentenceButton, AddSentenceDialog, addSentenceType } from "./components/AddSentence";
@@ -21,6 +24,10 @@ import { GlobalTerrePanel } from "./components/TerrePanel";
 import { getArgByKey } from "./utils/getArgByKey";
 
 import type { DragStart, DraggableProvided, DropResult } from '@hello-pangea/dnd';
+
+function effectEditSettleMode(command: string) {
+  return /^\s*(changeBg|changeFigure|setTransform|setTempAnimation)\s*[:;]/.test(command) ? 'immediate' : undefined;
+}
 
 interface IGraphicalEditorProps {
   targetPath: string;
@@ -51,6 +58,7 @@ interface SentenceRowProps {
   onSync: (index: number) => void;
   onToggleShow: (index: number) => void;
   onUpdate: (newContent: string, updateIndex: number) => void;
+  onInsertAfter: (newContent: string, index: number) => Promise<void>;
 }
 
 /** 找到覆盖指定文件行（0-based）的语句 */
@@ -156,23 +164,28 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
    * lineNumber 的语义是「执行完目标语句后的停止指针」，所以取语句末行 + 1，
    * 这样多行语句的续行占位也会被一并跨过。
    */
-  const submitScene = useCallback((newSentences: SentenceItem[], startLine: number, endLine: number) => {
+  const submitScene = useCallback((newSentences: SentenceItem[], startLine: number, endLine: number, syncPreview = true) => {
     const newScene = mergeToString(newSentences.map(item => item.content));
     const lineNumber = endLine + 1;
-    editorLineHolder.recordSceneEditingLine(props.targetPath, lineNumber);
+    if (syncPreview) editorLineHolder.recordSceneEditingLine(props.targetPath, lineNumber);
 
-    api.assetsControllerEditTextFile({
+    return api.assetsControllerEditTextFile({
       textFile: newScene,
       path: props.targetPath
     }).then(() => {
-      EditorPreviewClient.sendSyncScene({
-        scenePath: props.targetPath,
-        lineNumber,
-        lineCommandString: mergeToString(newSentences.slice(startLine, endLine + 1).map(item => item.content)),
-      });
+      if (syncPreview) {
+        const lineCommandString = mergeToString(newSentences.slice(startLine, endLine + 1).map(item => item.content));
+        EditorPreviewClient.sendSyncScene({
+          scenePath: props.targetPath,
+          lineNumber,
+          lineCommandString,
+          settleMode: effectEditSettleMode(lineCommandString),
+        });
+      }
       eventBus.emit('editor:update-scene', { scene: newScene });
-    }).catch(() => {
+    }).catch((error) => {
       fetchScene();
+      if (!syncPreview) throw error;
     });
   }, [fetchScene, props.targetPath]);
 
@@ -204,7 +217,7 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
   }
 
   /** insertLine 是插入位置的文件行号（0-based） */
-  const addOneSentence = useCallback((newContent: string, insertLine: number) => {
+  const addOneSentence = useCallback((newContent: string, insertLine: number, syncPreview = true) => {
     const newLines = splitToArray(newContent).map(generateSentenceItem);
     const lines = sentenceDataRef.current;
     // 整个文件只有一个空行时，新语句直接顶替这一行，而不是插在它前面
@@ -214,8 +227,14 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
 
     const newSentences = replaceLineRange(lines, { startLine, endLine }, newLines);
     updateSentenceData(newSentences);
-    submitScene(newSentences, startLine, startLine + newLines.length - 1);
+    return submitScene(newSentences, startLine, startLine + newLines.length - 1, syncPreview);
   }, [generateSentenceItem, submitScene, updateSentenceData]);
+
+  const insertAfterSentence = useCallback(async (newContent: string, index: number) => {
+    const target = sentences[index];
+    if (!target) throw new Error(t`当前语句已不存在`);
+    await addOneSentence(newContent, target.endLine + 1, false);
+  }, [addOneSentence, sentences]);
 
   const deleteOneSentence = useCallback((index: number) => {
     const target = sentences[index];
@@ -364,12 +383,28 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
   }, [sentences.length, props.targetPath, rowVirtualizer]);
 
   useEffect(() => {
+    const locate = (detail: LocatePlayingSentence) => {
+      if (normalizeSceneName(props.targetPath) !== detail.sceneName) return;
+      const line = detail.line - 1;
+      const rowIndex = sentences.findIndex(sentence => line >= sentence.startLine && line <= sentence.endLine);
+      if (rowIndex >= 0) {
+        flushSync(() => rowVirtualizer.scrollToIndex(rowIndex, { align: 'center' }));
+        rowVirtualizer.scrollToIndex(rowIndex, { align: 'center' });
+        detail.handled = true;
+      }
+    };
+    eventBus.on('editor:locate-playing-sentence', locate);
+    return () => eventBus.off('editor:locate-playing-sentence', locate);
+  }, [props.targetPath, sentences, rowVirtualizer]);
+
+  useEffect(() => {
     const handleDragUpdate = (data: any) => {
       fetchScene();
       EditorPreviewClient.sendSyncScene({
         scenePath: data.targetPath,
         lineNumber: data.lineNumber,
         lineCommandString: data.newCommand,
+        settleMode: effectEditSettleMode(data.newCommand),
       });
     };
     eventBus.on('editor:drag-update-scene', handleDragUpdate);
@@ -397,6 +432,7 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
       onSync: syncToIndex,
       onToggleShow: changeShowSentence,
       onUpdate: updateSentenceByIndex,
+      onInsertAfter: insertAfterSentence,
     };
   };
 
@@ -463,11 +499,14 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
 const StableGlobalTerrePanel = memo(GlobalTerrePanel);
 
 const SentenceRowContent = (props: SentenceRowContentProps) => {
+  const extended = useExtendedStageFeatures();
   const { provided, sentence, sentenceItem, index: i, startLine, linkedWithPrevious, targetPath, sceneLabels } = props;
   // index 只作为面板展开状态的标识，展示给用户的是语句首行在文件中的行号
   const index = i + 1;
   const lineNumber = startLine + 1;
-  const sentenceConfig = sentenceEditorConfig.find((e) => e.type === sentence.command) ?? sentenceEditorDefault;
+  const sentenceConfig = isAvailableStageCommand(sentence.command, extended)
+    ? sentenceEditorConfig.find((entry) => entry.type === sentence.command) ?? sentenceEditorDefault
+    : sentenceEditorDefault;
   const SentenceEditor = sentenceConfig.component;
   const argOption = sentenceConfig !== sentenceEditorDefault && sentence.command !== commandType.comment && <SentenceArgOption
     sentence={sentence}
@@ -536,7 +575,8 @@ const SentenceRowContent = (props: SentenceRowContentProps) => {
         {sentenceItem.show && <div className={styles.sentenceEditBody}>
           <SentenceEditor sentence={sentence} index={index} onSubmit={(newSentence) => {
             props.onUpdate(newSentence, i);
-          }} targetPath={targetPath} sceneLabels={sceneLabels} extraOptions={argOption} />
+          }} onInsertAfter={(newSentence) => props.onInsertAfter(newSentence, i)}
+            targetPath={targetPath} sceneLabels={sceneLabels} extraOptions={argOption} />
         </div>}
       </div>
     </div>

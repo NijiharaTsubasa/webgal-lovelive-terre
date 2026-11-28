@@ -4,10 +4,12 @@ import {commandType} from "webgal-parser/src/interface/sceneInterface";
 import stylesAs from "@/pages/editor/GraphicalEditor/components/addSentence.module.scss";
 import React, {useEffect, useRef, WheelEvent, WheelEventHandler} from "react";
 import {Down, Up} from "@icon-park/react";
+import { isAvailableStageCommand, useExtendedStageFeatures } from "@/utils/projectEngine";
 
 export default function AddNewSentenceLarge({onChoose}: { onChoose: (newSentence: string) => void }) {
   const isExpand = useValue(false);
-  const addSentenceButtons = sentenceEditorConfig.filter(e => e.type !== commandType.comment).map(sentenceConfig => {
+  const extended = useExtendedStageFeatures();
+  const addSentenceButtons = sentenceEditorConfig.filter(e => e.type !== commandType.comment && isAvailableStageCommand(e.type, extended)).map(sentenceConfig => {
     return <div className={stylesAs.sentenceTypeButton} key={sentenceConfig.type} onClick={() => {
       onChoose(sentenceConfig.initialText());
     }}>

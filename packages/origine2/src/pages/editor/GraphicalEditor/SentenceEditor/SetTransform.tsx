@@ -1,4 +1,5 @@
 import CommonOptions from "../components/CommonOption";
+import { CinematicFilterControl } from "../components/CinematicFilterControl";
 import { ISentenceEditorProps } from "./index";
 import styles from "./sentenceEditor.module.scss";
 import { getArgByKey } from "@/pages/editor/GraphicalEditor/utils/getArgByKey";
@@ -54,10 +55,15 @@ export default function SetTransform(props: ISentenceEditorProps) {
   };
   const openEffectEditor = useGlobalEffectEditor((event) => {
     if (event.action === 'change') {
-      transform.set(event.value);
+      transform.set(event.value || '{}');
       submit();
     } else if (event.action === 'preview') {
-      EditorPreviewClient.setEffect({ target: target.value, transform: event.value, phase: 'preview' });
+      EditorPreviewClient.setEffect({
+        target: target.value,
+        transform: event.value,
+        phase: 'preview',
+        writeDefault: writeDefault.value,
+      });
     }
   });
 
@@ -164,6 +170,10 @@ export default function SetTransform(props: ISentenceEditorProps) {
         }} onText={t`本句执行后执行下一句`} offText={t`本句执行后等待`} isChecked={isGoNext.value} />
       </CommonOptions>
       {props.extraOptions}
+      <CinematicFilterControl category="both" targetPath={props.targetPath} value={transform.value} onChange={(value) => {
+        transform.set(value || '{}');
+        submit();
+      }} />
     </div>
   </div>;
 }

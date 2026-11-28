@@ -5,6 +5,9 @@ import CommonOptions from "./CommonOption";
 import { getArgByKey } from "../utils/getArgByKey";
 import styles from "../SentenceEditor/sentenceEditor.module.scss";
 import { t } from "@lingui/macro";
+import { cameraCommandType, lightingCommandType } from '@/webgalscript/commands';
+import { writeCameraSentence } from '../utils/cameraEditor';
+import { writeLightingSentence } from '../utils/lightingEditor';
 
 interface ISentenceArgOptionProps {
   sentence: ISentence;
@@ -47,6 +50,12 @@ function setSentenceArg(options: {
   value: string;
 }) {
   const { rawSentence, sentence, key, value } = options;
+  if (sentence.command === cameraCommandType || sentence.command === lightingCommandType) {
+    const args = sentence.args.filter(arg => arg.key !== key);
+    if (value.trim()) args.push({ key, value: value.trim() });
+    const write = sentence.command === lightingCommandType ? writeLightingSentence : writeCameraSentence;
+    return write(sentence.content, args, sentence.inlineComment);
+  }
   const statementEnd = getStatementEnd(rawSentence);
   const statement = statementEnd >= 0 ? rawSentence.slice(0, statementEnd) : rawSentence;
   const suffix = statementEnd >= 0 ? rawSentence.slice(statementEnd) : "";

@@ -62,6 +62,7 @@ type EditorEvents = {
     lineSentence: ISentence | null;
   };
   'editor:sync-current-line': null;
+  'editor:locate-playing-sentence': LocatePlayingSentence;
   'editor:drag-update-scene': { targetPath: string; lineNumber: number; newCommand: string };
   'editor:sync-dragger': { x?: number; y?: number; scaleX?: number; scaleY?: number; rotation?: number };
 };
@@ -75,3 +76,9 @@ interface EditorPreviewEvents {
 type Events = Record<PropertyKey, unknown> & IframeEvents & EditorEvents & EditorPreviewEvents;
 
 export const eventBus = mitt<Events>();
+
+export interface LocatePlayingSentence {
+  sceneName: string;
+  line: number;
+  handled: boolean;
+}

@@ -44,6 +44,7 @@ import {
   TrashDto,
 } from './manage-game.dto';
 import { UserDataService } from '../user-data/user-data.service';
+import { getProjectEngine } from './project-engine';
 
 @Controller('api/manageGame')
 @ApiTags('Manage Game')
@@ -63,6 +64,11 @@ export class ManageGameController {
   })
   async getGameList(): Promise<GameInfoDto[]> {
     return await this.manageGame.getGameList();
+  }
+
+  @Get('projectEngine/:gameName')
+  async projectEngine(@Param('gameName') gameName: string) {
+    return { engine: await getProjectEngine(gameName) };
   }
 
   @Post('createGame')

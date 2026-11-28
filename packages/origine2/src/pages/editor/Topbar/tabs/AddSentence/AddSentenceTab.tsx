@@ -6,6 +6,8 @@ import {cloneElement} from "react";
 import {eventBus} from "@/utils/eventBus";
 import {t} from "@lingui/macro";
 import {commandType} from "webgal-parser/src/interface/sceneInterface";
+import { cameraCommandType, lightingCommandType } from '@/webgalscript/commands';
+import { useExtendedStageFeatures } from '@/utils/projectEngine';
 
 function addSentenceText(text: string) {
   eventBus.emit('editor:topbar-add-sentence', { sentence: text });
@@ -26,12 +28,13 @@ function convertSentenceToNode(sentence: ISentenceEditorConfig) {
 }
 
 export function AddSentenceTab() {
+  const extended = useExtendedStageFeatures();
 
   const btsCommon1 = pickSentenceType([commandType.say, commandType.changeBg, commandType.changeFigure]);
   const btsCommon2 = pickSentenceType([commandType.bgm, commandType.video, commandType.playEffect]);
-  const btsControl = pickSentenceType([commandType.setAnimation, commandType.setComplexAnimation, commandType.setTransform]);
+  const btsControl = pickSentenceType([commandType.setAnimation, commandType.setComplexAnimation, commandType.setTransform, ...(extended ? [cameraCommandType] : [])]);
   const btsControl2 = pickSentenceType([commandType.setTempAnimation, commandType.setTransition]);
-  const btsSpecial = pickSentenceType([commandType.pixi, commandType.pixiInit, commandType.intro]);
+  const btsSpecial = pickSentenceType([commandType.pixi, commandType.pixiInit, commandType.intro, ...(extended ? [lightingCommandType] : [])]);
   const btsSpecial2 = pickSentenceType([commandType.miniAvatar, commandType.setTextbox, commandType.filmMode]);
   const btsBranch = pickSentenceType([commandType.callScene, commandType.changeScene, commandType.choose]);
   const btsBranch2 = pickSentenceType([commandType.label, commandType.jumpLabel, commandType.return]);
