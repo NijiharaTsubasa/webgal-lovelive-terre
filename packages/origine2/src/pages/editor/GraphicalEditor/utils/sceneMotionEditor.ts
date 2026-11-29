@@ -209,6 +209,7 @@ export function supportsFigureColor(target: string) {
 
 export function windTargets() {
   return [...new Set(previewFigures().filter(figure => !figure.isExiting && (
+    figure.sourceType === 'gltf' ||
     figure.sourceType === 'live2d' && figure.sourceExt === 'json' &&
       figure.pixiContainer?.children.some(child => !!child.internalModel) ||
     ['img', 'gif'].includes(figure.sourceType) && figure.sourceExt !== 'json'
