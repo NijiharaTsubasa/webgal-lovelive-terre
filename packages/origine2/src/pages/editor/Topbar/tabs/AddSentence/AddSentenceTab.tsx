@@ -34,9 +34,9 @@ export function AddSentenceTab() {
   const btsCommon2 = pickSentenceType([commandType.bgm, commandType.video, commandType.playEffect]);
   const btsControl = pickSentenceType([commandType.setAnimation, commandType.setComplexAnimation, commandType.setTransform, ...(extended ? [cameraCommandType] : [])]);
   const btsControl2 = pickSentenceType([commandType.setTempAnimation, commandType.setTransition]);
-  const btsSpecial = pickSentenceType([commandType.pixi, commandType.pixiInit, commandType.intro,
-    ...(extended ? [lightingCommandType, handheldCommandType, windCommandType] : [])]);
+  const btsSpecial = pickSentenceType([commandType.pixi, commandType.pixiInit, commandType.intro]);
   const btsSpecial2 = pickSentenceType([commandType.miniAvatar, commandType.setTextbox, commandType.filmMode]);
+  const btsSpecialExtended = extended ? pickSentenceType([lightingCommandType, handheldCommandType, windCommandType]) : [];
   const btsBranch = pickSentenceType([commandType.callScene, commandType.changeScene, commandType.choose]);
   const btsBranch2 = pickSentenceType([commandType.label, commandType.jumpLabel, commandType.return]);
   const btsExtra = pickSentenceType([commandType.unlockCg, commandType.unlockBgm]);
@@ -68,6 +68,7 @@ export function AddSentenceTab() {
       <div>
         {btsSpecial2}
       </div>
+      {btsSpecialExtended.length > 0 && <div>{btsSpecialExtended}</div>}
     </TabItem>
     <TabItem title={t`场景与分支`}>
       <div>
