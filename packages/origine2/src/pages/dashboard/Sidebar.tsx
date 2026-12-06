@@ -18,7 +18,7 @@ import {api} from "@/api";
 import {CreateGameDto, GameInfoDto} from "@/api/Api";
 import normalizeFileName from "@/utils/normalizeFileName";
 import {engineDisplayName, engineFamily, pickNewestEngine} from "@/utils/derivativeEngine";
-import { config } from "@/config/mygo";
+import {config} from "@/config/mygo";
 
 interface ISidebarProps {
   gameList: GameInfoDto[];
@@ -48,6 +48,11 @@ export default function Sidebar(props: ISidebarProps) {
     const resp = await api.manageGameControllerGetDerivativeEngines();
     return resp.data;
   });
+
+  const hasLoveLiveEngine = derivativeEnginesResp.data?.some((engine) => engineFamily(engine) === 'lovelive');
+  const selectedEngine = derivativeEnginesResp.data?.find((engine) => engine.dir === derivative);
+  const isLoveLiveSelected = selectedEngine && engineFamily(selectedEngine) === 'lovelive';
+  const mygoThemeName = 'MyGO Theme v' + config.version;
 
   useEffect(() => {
     if (derivativeUserSet.current) return;
@@ -164,17 +169,22 @@ export default function Sidebar(props: ISidebarProps) {
                 placeholder={t`游戏目录`}
               />
               {t`选择游戏引擎版本`}
-              <div style={{ fontSize: "12px", color: "var(--text-weak)" }}>
-                {`需要 3D 立绘时，推荐使用 LoveLive v${config.loveliveVersion}。`}
-                <br />
-                {`仅使用 Live2D 立绘时，推荐使用 MyGO v${config.version}。`}
-              </div>
+              {hasLoveLiveEngine && (
+                <div style={{ fontSize: "12px", color: "var(--text-weak)" }}>
+                  {t`推荐选择 LoveLive，支持 Live2D 和 3D 立绘。`}
+                </div>
+              )}
               {selector}
               <Checkbox
                 checked={ignoreTemplate}
                 onChange={(_, data) => setIgnoreTemplate(!!data.checked)}
                 label={t`不应用模板`}
               />
+              {isLoveLiveSelected && (
+                <div style={{ fontSize: "12px", color: "var(--text-weak)", maxWidth: "20em", overflowWrap: "anywhere" }}>
+                  {t`默认使用 LLAS 主题。如需切换成 BanG Dream 主题，请取消勾选「不应用模板」，然后选择「${mygoThemeName}」。`}
+                </div>
+              )}
               {!ignoreTemplate && (
                 <>
                   {t`选择应用的模板`}

@@ -17,6 +17,8 @@ export default function PixiPerform(props: ISentenceEditorProps) {
     ["heavySnow", t`大雪`],
     ["rain", t`雨`],
     ["cherryBlossoms", t`櫻花`],
+    ["bfDownpour", "瓢泼大雨"],
+    ["bfDownpour2", "瓢泼大雨2"],
     ["bfFireflies", "金色萤火"],
     ["bfSunDust", "晨光浮尘"],
     ["bfDandelion", "蒲公英轻舞"],

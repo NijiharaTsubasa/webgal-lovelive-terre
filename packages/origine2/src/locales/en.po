@@ -1361,6 +1361,9 @@ msgstr "Sort by"
 msgid "控制是否要显示文本框"
 msgstr "Control whether to display the text box"
 
+msgid "推荐选择 LoveLive，支持 Live2D 和 3D 立绘。"
+msgstr ""
+
 msgid "提交"
 msgstr "Submit"
 
@@ -3063,6 +3066,9 @@ msgid "默认/不填入时按 WebGAL 规则继承效果。套用预设会保留�
 msgstr ""
 
 msgid "默认/不填入时沿用现有效果。调整已在场的同一资源时，请使用设置变换。"
+msgstr ""
+
+msgid "默认使用 LLAS 主题。如需切换成 BanG Dream 主题，请取消勾选「不应用模板」，然后选择「{mygoThemeName}」。"
 msgstr ""
 
 msgid "默认值"
