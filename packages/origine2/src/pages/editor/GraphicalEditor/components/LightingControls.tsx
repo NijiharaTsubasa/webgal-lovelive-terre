@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@fluentui/react-components';
 import {
-  beamModes, goboChoices, lightShapes, lightingPresets, limitNumber, numericLimits,
+  beamModes, defaultLight, goboChoices, lightShapes, lightingPresets, limitNumber, numericLimits,
   type Light, type LightNumber, type LightingConfig, type LightingTargets,
 } from '../utils/lightingEditor';
 import styles from '../SentenceEditor/setLighting.module.scss';
@@ -168,7 +168,7 @@ export function LightingParameterPanel({
     const [lo, hi] = numericLimits[key];
     return <LightingNumberField key={label} label={label} min={min} max={max} step={step}
       hardMin={lo * multiplier} hardMax={hi * multiplier} gesture={gesture}
-      value={(light[key] ?? .65) * multiplier} onChange={value => onLight(key, value / multiplier)} />;
+      value={(light[key] ?? defaultLight[key] ?? .65) * multiplier} onChange={value => onLight(key, value / multiplier)} />;
   }
 
   const targetsPanel = <>
@@ -254,7 +254,8 @@ export function LightingParameterPanel({
     <Button size="small" onClick={onOpenShadow}>{projecting ? '投影已启用 · 编辑影子' : '设置人物投影'}</Button>
     <LightingFold label="体积光束与轮廓" open={!legacy || behind && type !== 'ambient'}>
       {sectionNumbers([
-        ['光束显示层级（Z index）', 'rayZIndex', 0, 20, .1], ['倒角亮边亮度（%）', 'chamferGlow', 0, 400, 1, 100],
+        ['光束显示层级（Z index）', 'rayZIndex', 0, 20, .1], ['立体塑形（%）', 'portrait', 0, 200, 1, 100],
+        ['倒角亮边亮度（%）', 'chamferGlow', 0, 400, 1, 100],
         ['倒角宽度', 'chamferWidth', 0, 64, .5], ['倒角模糊', 'chamferBlur', 0, 8, .1],
       ])}
       <LightingSelect label="光束模式 · 整段" value={rayMode} choices={beamModes} onChange={onBeam} />

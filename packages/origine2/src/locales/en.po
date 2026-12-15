@@ -332,6 +332,9 @@ msgstr ""
 msgid "人物特写"
 msgstr ""
 
+msgid "仅虚化背景"
+msgstr ""
+
 msgid "从左移向右"
 msgstr ""
 
@@ -506,6 +509,9 @@ msgstr "Hide all"
 msgid "全部展示"
 msgstr "Show all"
 
+msgid "全部立绘虚化"
+msgstr ""
+
 msgid "关于"
 msgstr "About"
 
@@ -526,6 +532,9 @@ msgstr "Hide the background"
 
 msgid "关闭预览窗口"
 msgstr "Close preview pane"
+
+msgid "其他立绘虚化"
+msgstr ""
 
 msgid "内容"
 msgstr "Content"
@@ -668,6 +677,15 @@ msgstr "Frame control"
 msgid "动画跨越后续语句继续播放"
 msgstr ""
 
+msgid "勾选对焦"
+msgstr ""
+
+msgid "勾选的立绘保持清晰，其余立绘虚化。"
+msgstr ""
+
+msgid "勾选虚化"
+msgstr ""
+
 msgid "匀速"
 msgstr ""
 
@@ -752,6 +770,9 @@ msgstr "Variable expression"
 msgid "只展示节点，不展示名称"
 msgstr "Only show nodes, not names"
 
+msgid "只虚化勾选的立绘，其余立绘保持清晰。"
+msgstr ""
+
 msgid "只读；点击按钮才新增语句，素材和 ID 均留空。"
 msgstr ""
 
@@ -760,6 +781,9 @@ msgstr ""
 
 msgid "可在设置中关闭回收站功能后重试，此时删除将不可恢复"
 msgstr "You can disable Trash in settings and try again, but deletion will then be permanent."
+
+msgid "可多选"
+msgstr ""
 
 msgid "可用 $0 表示当前输入"
 msgstr "Use $0 for the current input"
@@ -1001,6 +1025,9 @@ msgstr ""
 msgid "对比度"
 msgstr "Contrast"
 
+msgid "对焦立绘"
+msgstr ""
+
 msgid "对话"
 msgstr "Dialogue"
 
@@ -1046,6 +1073,9 @@ msgstr "Set text box text as read"
 msgid "将文本框文本设置为未读"
 msgstr "Set text box text as unread"
 
+msgid "将本句切换为恢复全部运镜，可设置过渡用时"
+msgstr ""
+
 msgid "小"
 msgstr "Small"
 
@@ -1078,6 +1108,9 @@ msgstr "Local variable"
 
 msgid "局部变量即 callScene 传入的参数，随场景调用结束而消失。要改传进来的参数，必须选择局部变量。"
 msgstr "Local variables are the arguments passed in by callScene, and they vanish when the scene call ends. To modify an argument that was passed in, you must choose \"Local variable\"."
+
+msgid "局部景深"
+msgstr ""
 
 msgid "层级顺序"
 msgstr "Z Index"
@@ -1280,13 +1313,16 @@ msgstr "Ignore this version"
 msgid "恢复全部运镜"
 msgstr ""
 
+msgid "恢复全部运镜，0 毫秒立即恢复"
+msgstr ""
+
 msgid "恢复全部运镜对象（包括舞台）"
 msgstr ""
 
 msgid "恢复构图"
 msgstr ""
 
-msgid "恢复运镜前的位置和缩放；人物动作、表情和滤镜继续保留。"
+msgid "恢复运镜前的位置、缩放和旋转，人物动作、表情和滤镜继续保留。"
 msgstr ""
 
 msgid "恢复默认目录"
@@ -1601,6 +1637,9 @@ msgstr "Rotation(radian)"
 msgid "旋转（角度）"
 msgstr "Rotation(angle)"
 
+msgid "旋转角度（°）"
+msgstr ""
+
 msgid "无"
 msgstr "None"
 
@@ -1847,6 +1886,9 @@ msgstr "Reading user data settings"
 msgid "正在载入运镜前画面…"
 msgstr ""
 
+msgid "正在预览局部景深，无需选择运镜对象"
+msgstr ""
+
 msgid "正常"
 msgstr "Normal"
 
@@ -1951,6 +1993,12 @@ msgstr "Add node"
 
 msgid "添加语句"
 msgstr "Add statement"
+
+msgid "清理用时（毫秒）"
+msgstr ""
+
+msgid "清理运镜状态"
+msgstr ""
 
 msgid "清除当前舞台的特殊效果"
 msgstr "Clear special effects of current stage"
@@ -2186,6 +2234,9 @@ msgstr "Figure file"
 msgid "立绘清除参数"
 msgstr "Figure clear parameter"
 
+msgid "立绘虚化"
+msgstr ""
+
 msgid "第 {0} 段 · {editingLabel}"
 msgstr ""
 
@@ -2366,6 +2417,9 @@ msgstr "Background file"
 msgid "背景显示状态"
 msgstr "Background display status"
 
+msgid "背景虚化"
+msgstr ""
+
 msgid "背景音乐"
 msgstr "Background music"
 
@@ -2446,6 +2500,9 @@ msgstr "Get input"
 
 msgid "蓝色通道"
 msgstr "Blue channel"
+
+msgid "虚化全部立绘（背景可调）"
+msgstr ""
 
 msgid "行脚本"
 msgstr "Line of script"
@@ -2564,6 +2621,9 @@ msgstr "Voice volume"
 msgid "请先打开正在播放的剧本：{0}"
 msgstr ""
 
+msgid "请先载入有立绘的画面。"
+msgstr ""
+
 msgid "请先载入运镜前画面"
 msgstr ""
 
@@ -2598,6 +2658,9 @@ msgid "请选择人物"
 msgstr ""
 
 msgid "请选择立绘"
+msgstr ""
+
+msgid "请选择要保持清晰的立绘。未勾选时不虚化立绘。"
 msgstr ""
 
 msgid "读取当前句子滤镜"
@@ -2768,6 +2831,9 @@ msgstr "Exit duration (milliseconds)"
 msgid "适应窗口"
 msgstr ""
 
+msgid "选中立绘虚化"
+msgstr ""
+
 msgid "选择"
 msgstr "Choose"
 
@@ -2777,7 +2843,7 @@ msgstr "Choose animation"
 msgid "选择动画文件"
 msgstr "Choose animation file"
 
-msgid "选择只切换正在编辑的对象，各对象已做的调整持续保留。整体联动会在这些不同构图上一起移动或缩放。"
+msgid "选择只切换正在编辑的对象，各对象已做的调整持续保留。整体联动会在这些不同构图上一起移动、缩放或旋转。"
 msgstr ""
 
 msgid "选择图片"

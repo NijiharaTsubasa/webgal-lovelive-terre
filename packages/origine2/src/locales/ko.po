@@ -332,6 +332,9 @@ msgstr ""
 msgid "人物特写"
 msgstr ""
 
+msgid "仅虚化背景"
+msgstr ""
+
 msgid "从左移向右"
 msgstr ""
 
@@ -506,6 +509,9 @@ msgstr "모두 숨기기"
 msgid "全部展示"
 msgstr "모두 표시"
 
+msgid "全部立绘虚化"
+msgstr ""
+
 msgid "关于"
 msgstr "About"
 
@@ -526,6 +532,9 @@ msgstr "배경 끄기"
 
 msgid "关闭预览窗口"
 msgstr "미리보기 창 닫기"
+
+msgid "其他立绘虚化"
+msgstr ""
 
 msgid "内容"
 msgstr "내용"
@@ -668,6 +677,15 @@ msgstr "애니메이션 프레임 제어"
 msgid "动画跨越后续语句继续播放"
 msgstr ""
 
+msgid "勾选对焦"
+msgstr ""
+
+msgid "勾选的立绘保持清晰，其余立绘虚化。"
+msgstr ""
+
+msgid "勾选虚化"
+msgstr ""
+
 msgid "匀速"
 msgstr ""
 
@@ -752,6 +770,9 @@ msgstr "변수 표현식"
 msgid "只展示节点，不展示名称"
 msgstr "노드만 표시하고 이름은 표시하지 않음"
 
+msgid "只虚化勾选的立绘，其余立绘保持清晰。"
+msgstr ""
+
 msgid "只读；点击按钮才新增语句，素材和 ID 均留空。"
 msgstr ""
 
@@ -760,6 +781,9 @@ msgstr ""
 
 msgid "可在设置中关闭回收站功能后重试，此时删除将不可恢复"
 msgstr "설정에서 휴지통을 끈 뒤 다시 시도할 수 있습니다. 이 경우 삭제한 항목은 복구할 수 없습니다."
+
+msgid "可多选"
+msgstr ""
 
 msgid "可用 $0 表示当前输入"
 msgstr "$0를 사용하여 현재 입력 표시 가능"
@@ -1001,6 +1025,9 @@ msgstr ""
 msgid "对比度"
 msgstr "대비"
 
+msgid "对焦立绘"
+msgstr ""
+
 msgid "对话"
 msgstr "대화"
 
@@ -1046,6 +1073,9 @@ msgstr "텍스트 창의 텍스트를 읽음으로 설정"
 msgid "将文本框文本设置为未读"
 msgstr "텍스트 창의 텍스트를 읽지 않음으로 설정"
 
+msgid "将本句切换为恢复全部运镜，可设置过渡用时"
+msgstr ""
+
 msgid "小"
 msgstr "소"
 
@@ -1078,6 +1108,9 @@ msgstr "지역 변수"
 
 msgid "局部变量即 callScene 传入的参数，随场景调用结束而消失。要改传进来的参数，必须选择局部变量。"
 msgstr "지역 변수는 callScene으로 전달된 인자이며, 씬 호출이 끝나면 사라집니다. 전달된 인자를 수정하려면 \"지역 변수\"를 선택해야 합니다."
+
+msgid "局部景深"
+msgstr ""
 
 msgid "层级顺序"
 msgstr "계층 순서"
@@ -1280,13 +1313,16 @@ msgstr "이 버전 무시"
 msgid "恢复全部运镜"
 msgstr ""
 
+msgid "恢复全部运镜，0 毫秒立即恢复"
+msgstr ""
+
 msgid "恢复全部运镜对象（包括舞台）"
 msgstr ""
 
 msgid "恢复构图"
 msgstr ""
 
-msgid "恢复运镜前的位置和缩放；人物动作、表情和滤镜继续保留。"
+msgid "恢复运镜前的位置、缩放和旋转，人物动作、表情和滤镜继续保留。"
 msgstr ""
 
 msgid "恢复默认目录"
@@ -1601,6 +1637,9 @@ msgstr "회전 (호도)"
 msgid "旋转（角度）"
 msgstr "회전(각도)"
 
+msgid "旋转角度（°）"
+msgstr ""
+
 msgid "无"
 msgstr "없음"
 
@@ -1847,6 +1886,9 @@ msgstr "사용자 데이터 설정을 읽는 중"
 msgid "正在载入运镜前画面…"
 msgstr ""
 
+msgid "正在预览局部景深，无需选择运镜对象"
+msgstr ""
+
 msgid "正常"
 msgstr "정상"
 
@@ -1951,6 +1993,12 @@ msgstr "노드 추가"
 
 msgid "添加语句"
 msgstr "문장 추가"
+
+msgid "清理用时（毫秒）"
+msgstr ""
+
+msgid "清理运镜状态"
+msgstr ""
 
 msgid "清除当前舞台的特殊效果"
 msgstr "현재 스테이지의 이펙트 초기화"
@@ -2186,6 +2234,9 @@ msgstr "스탠딩 파일"
 msgid "立绘清除参数"
 msgstr "스탠딩 초기화 매개변수"
 
+msgid "立绘虚化"
+msgstr ""
+
 msgid "第 {0} 段 · {editingLabel}"
 msgstr ""
 
@@ -2366,6 +2417,9 @@ msgstr "배경 파일"
 msgid "背景显示状态"
 msgstr "배경 표시 상태"
 
+msgid "背景虚化"
+msgstr ""
+
 msgid "背景音乐"
 msgstr "배경음악"
 
@@ -2446,6 +2500,9 @@ msgstr "입력 가져오기"
 
 msgid "蓝色通道"
 msgstr "파랑 채널"
+
+msgid "虚化全部立绘（背景可调）"
+msgstr ""
 
 msgid "行脚本"
 msgstr "줄 스크립트"
@@ -2564,6 +2621,9 @@ msgstr "음성 볼륨"
 msgid "请先打开正在播放的剧本：{0}"
 msgstr ""
 
+msgid "请先载入有立绘的画面。"
+msgstr ""
+
 msgid "请先载入运镜前画面"
 msgstr ""
 
@@ -2598,6 +2658,9 @@ msgid "请选择人物"
 msgstr ""
 
 msgid "请选择立绘"
+msgstr ""
+
+msgid "请选择要保持清晰的立绘。未勾选时不虚化立绘。"
 msgstr ""
 
 msgid "读取当前句子滤镜"
@@ -2768,6 +2831,9 @@ msgstr "퇴장 시간(단위: 밀리초)"
 msgid "适应窗口"
 msgstr ""
 
+msgid "选中立绘虚化"
+msgstr ""
+
 msgid "选择"
 msgstr "선택"
 
@@ -2777,7 +2843,7 @@ msgstr "애니메이션 선택"
 msgid "选择动画文件"
 msgstr "애니메이션 파일 선택"
 
-msgid "选择只切换正在编辑的对象，各对象已做的调整持续保留。整体联动会在这些不同构图上一起移动或缩放。"
+msgid "选择只切换正在编辑的对象，各对象已做的调整持续保留。整体联动会在这些不同构图上一起移动、缩放或旋转。"
 msgstr ""
 
 msgid "选择图片"

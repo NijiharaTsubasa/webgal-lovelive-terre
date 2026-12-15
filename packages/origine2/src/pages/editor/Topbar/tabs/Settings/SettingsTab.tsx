@@ -41,6 +41,7 @@ import { candidateFontSizes } from '@/pages/editor/Topbar/tabs/Settings/constant
 import { AppSettingsDialog } from '@/components/AppSettings/AppSettingsDialog';
 import { useExtendedStageFeatures } from '@/utils/projectEngine';
 import { FigureSwaySwitch } from './FigureSwaySwitch';
+import { LightingWarmupSwitch } from './LightingWarmupSwitch';
 import s from './settingsTab.module.scss';
 
 const LocalLanguageIcon = bundleIcon(LocalLanguageFilled, LocalLanguageRegular);
@@ -205,6 +206,7 @@ export function SettingsTab() {
           />
         </TabItem>
         {extended && <FigureSwaySwitch />}
+        {extended && <LightingWarmupSwitch />}
       </TopbarTab>
       <AppSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </>

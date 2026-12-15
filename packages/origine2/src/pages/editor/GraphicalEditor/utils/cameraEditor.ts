@@ -1,14 +1,16 @@
 import type { ISentence } from 'webgal-parser/src/interface/sceneInterface';
 
-type CameraAdjustment = { offsetX: number; offsetY: number; scaleX: number; scaleY: number };
+type CameraAdjustment = { offsetX: number; offsetY: number; scaleX: number; scaleY: number; rotation?: number };
 type CameraVector = { x: number; y: number };
-type CameraGeometry = { position: CameraVector; scale: CameraVector };
-type CameraPose = { zoom: number; zoomX: number; zoomY: number; offsetX: number; offsetY: number; x: number; y: number };
+type CameraGeometry = { position: CameraVector; scale: CameraVector; rotation?: number };
+type CameraPose = { zoom: number; zoomX: number; zoomY: number; offsetX: number; offsetY: number; x: number; y: number; rotation?: number };
+type CameraDepth = { id: string; bg: number; others: number; all?: true; blurIds?: string[]; focusIds?: string[] };
 export type CameraPoint = CameraPose & {
   duration: number;
   focus: 'point' | 'figure';
   target: string;
   height: number;
+  depth?: CameraDepth;
   objects?: Record<string, CameraAdjustment>;
 };
 export type CameraConfig = {
@@ -21,7 +23,7 @@ export type CameraConfig = {
   targets: { background: boolean; figures: 'all' | string[] };
   points: CameraPoint[];
 };
-export type CameraField = 'zoom' | 'zoomX' | 'zoomY' | 'offsetX' | 'offsetY';
+export type CameraField = 'zoom' | 'zoomX' | 'zoomY' | 'offsetX' | 'offsetY' | 'rotation';
 export type CameraBounds = { x: number; y: number; width: number; height: number };
 export type CameraPreviewObject = {
   id: string;
@@ -99,9 +101,13 @@ export function chooseCameraObjects(selection: CameraSelection, id: string, addi
 function checkedAdjustment(adjustment: CameraAdjustment = initialAdjustment): CameraAdjustment {
   if (!adjustment || typeof adjustment !== 'object' || Array.isArray(adjustment)) throw new Error('独立对象参数无效');
   const value = { offsetX: adjustment.offsetX ?? 0, offsetY: adjustment.offsetY ?? 0,
-    scaleX: adjustment.scaleX ?? 1, scaleY: adjustment.scaleY ?? 1 };
-  if (!Object.values(value).every(Number.isFinite) || Math.abs(value.offsetX) > 1000000 || Math.abs(value.offsetY) > 1000000
-    || value.scaleX < .01 || value.scaleX > 100 || value.scaleY < .01 || value.scaleY > 100) throw new Error('独立对象移动或缩放超出范围');
+    scaleX: adjustment.scaleX ?? 1, scaleY: adjustment.scaleY ?? 1,
+    ...(adjustment.rotation !== undefined ? { rotation: adjustment.rotation } : {}) };
+  if (!Object.values(value).every(Number.isFinite) || Math.abs(value.rotation ?? 0) > 7200000
+    || Math.abs(value.offsetX) > 1000000 || Math.abs(value.offsetY) > 1000000
+    || value.scaleX < .01 || value.scaleX > 100 || value.scaleY < .01 || value.scaleY > 100) {
+    throw new Error('独立对象移动、旋转或缩放超出范围');
+  }
   return value;
 }
 
@@ -140,6 +146,19 @@ export function normalizeCameraConfig(config: CameraConfig): CameraConfig {
     if (![normalized.zoomX, normalized.zoomY].every(value => within(value, .1, 10))
       || ![normalized.offsetX, normalized.offsetY].every(value => within(value, -100000, 100000))) {
       throw new Error('X／Y 移动或缩放超出范围');
+    }
+    if (point.rotation !== undefined) {
+      if (!within(point.rotation, -3600000, 3600000)) throw new Error('旋转角度超出范围');
+      normalized.rotation = point.rotation;
+    }
+    const depth = point.depth;
+    if (depth && typeof depth.id === 'string' && Number.isFinite(depth.bg) && Number.isFinite(depth.others)) {
+      normalized.depth = {
+        id: depth.id, bg: clamp(depth.bg, 0, 30), others: clamp(depth.others, 0, 30),
+        ...(depth.all === true ? { all: true }
+          : Array.isArray(depth.blurIds) ? { blurIds: depth.blurIds }
+            : Array.isArray(depth.focusIds) ? { focusIds: depth.focusIds } : {}),
+      };
     }
     if (objects !== undefined) {
       if (!objects || typeof objects !== 'object' || Array.isArray(objects) || Object.keys(objects).length > 128) {
@@ -237,11 +256,13 @@ function prepareObjects(config: CameraConfig, targets: string[], context?: Camer
     const { anchor, base } = track;
     next.points.forEach((point, index) => {
       const pose = plan.poses[index];
+      const rotationDifference = (object.transform.rotation ?? 0) - (base.rotation ?? 0);
       setAdjustment(point, target, {
         offsetX: pose.x * size.width + (anchor.x + object.transform.position.x - size.width / 2 - pose.offsetX) / pose.zoomX - anchor.x - base.position.x,
         offsetY: pose.y * size.height + (anchor.y + object.transform.position.y - size.height / 2 - pose.offsetY) / pose.zoomY - anchor.y - base.position.y,
         scaleX: object.transform.scale.x / (base.scale.x * pose.zoomX),
         scaleY: object.transform.scale.y / (base.scale.y * pose.zoomY),
+        ...(pose.rotation || rotationDifference ? { rotation: rotationDifference * 180 / Math.PI - (pose.rotation ?? 0) } : {}),
       });
     });
   }
@@ -273,6 +294,7 @@ function objectPoint(config: CameraConfig, index: number, target: string) {
   const zoomY = pointZoomY * adjust.scaleY;
   return {
     ...point,
+    rotation: (point.rotation ?? 0) + (adjust.rotation ?? 0),
     zoom: Math.sqrt(pointZoomX * pointZoomY * adjust.scaleX * adjust.scaleY), zoomX, zoomY,
     offsetX: (point.offsetX ?? 0) + pointZoomX * adjust.offsetX,
     offsetY: (point.offsetY ?? 0) + pointZoomY * adjust.offsetY,
@@ -300,6 +322,7 @@ function editObjects(config: CameraConfig, index: number, targets: string[], key
   const point = next.points[index];
   for (const target of targets) {
     const adjust = cameraAdjustmentAt(next.points, index, target);
+    if (key === 'rotation') adjust.rotation = value - (point.rotation ?? 0);
     if (key === 'offsetX') adjust.offsetX = (value - point.offsetX) / point.zoomX;
     if (key === 'offsetY') adjust.offsetY = (value - point.offsetY) / point.zoomY;
     if (key === 'zoom' || key === 'zoomX' || (linked && key === 'zoomY')) adjust.scaleX = value / point.zoomX;

@@ -5,6 +5,7 @@ import {
 import { t } from '@lingui/macro';
 import { commandType } from 'webgal-parser/src/interface/sceneInterface';
 import { EditorPreviewClient, normalizeSceneName } from '@/utils/editorPreviewClient';
+import { eventBus } from '@/utils/eventBus';
 import TerreToggle from '@/components/terreToggle/TerreToggle';
 import useEditorStore from '@/store/useEditorStore';
 import type { ISentenceEditorProps } from './index';
@@ -67,19 +68,19 @@ function figureReferenceName(source: string) {
 
 function NumberField(props: {
   label: string; value: number; min: number; max: number; step?: number; disabled?: boolean;
-  sliderMin?: number; sliderMax?: number; mixed?: boolean;
+  sliderMin?: number; sliderMax?: number; sliderStep?: number; mixed?: boolean; hideSlider?: boolean;
   onChange: (value: number) => void;
 }) {
   const display = Number(props.value.toFixed(3)).toString();
   const [text, setText] = useState<string>();
   return <label className={`${styles.field} hcm-field`}>
-    <span>{props.label}</span>
+    {!props.hideSlider && <span>{props.label}</span>}
     {props.mixed && <small>{t`所选对象值不同；修改将统一本项`}</small>}
-    <div className={`${styles.numberSlider} hcm-number-slider`}>
-    <input type="range" aria-label={t`${props.label}滑块`} min={props.sliderMin ?? props.min} max={props.sliderMax ?? props.max}
-      step={props.step ?? 1} disabled={props.disabled}
+    <div className={props.hideSlider ? styles.singleNumber : `${styles.numberSlider} hcm-number-slider`}>
+    {!props.hideSlider && <input type="range" aria-label={t`${props.label}滑块`} min={props.sliderMin ?? props.min} max={props.sliderMax ?? props.max}
+      step={props.sliderStep ?? props.step ?? 1} disabled={props.disabled}
       value={clamp(props.value, props.sliderMin ?? props.min, props.sliderMax ?? props.max)}
-      onChange={event => props.onChange(Number(event.target.value))} />
+      onChange={event => props.onChange(Number(event.target.value))} />}
     <input type="number" aria-label={props.label} value={text ?? display} min={props.min} max={props.max} step={props.step ?? 1}
       disabled={props.disabled} onChange={event => setText(event.target.value)}
       onBlur={() => {
@@ -89,6 +90,55 @@ function NumberField(props: {
       onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
     </div>
   </label>;
+}
+
+function CameraDepthOptions({ depth, figures, onChange }: {
+  depth: CameraPoint['depth']; figures: CameraActor[]; onChange: (value: CameraPoint['depth']) => void;
+}) {
+  const focused = depth?.id ? [depth.id] : depth?.focusIds;
+  const chosen = focused || depth?.blurIds;
+  const setIds = (ids: string[], focus: boolean) => onChange({
+    id: '', bg: depth?.bg ?? 0, others: depth?.others ?? 6,
+    [focus ? 'focusIds' : 'blurIds']: ids,
+  });
+  return <div className={`${styles.focusOptions} hcm-focus-options`}>
+    <label className={styles.field}><span>{t`局部景深`}</span>
+      <select value={depth ? depth.all ? '@all' : chosen ? '@pick' : '@bg' : ''} onChange={({ target }) => {
+        if (target.value === '@pick') setIds([], false);
+        else if (target.value === '@all') onChange({ id: '', all: true, bg: 0, others: chosen && depth?.others || 6 });
+        else onChange(target.value ? { id: '', bg: depth?.bg ?? 10, others: depth?.others ?? 6 } : undefined);
+      }}>
+        <option value="">{t`关闭`}</option>
+        <option value="@bg">{t`仅虚化背景`}</option>
+        <option value="@all">{t`虚化全部立绘（背景可调）`}</option>
+        <option value="@pick">{t`对焦立绘`}</option>
+      </select>
+    </label>
+    {chosen && <>
+      <div className={`${styles.actions} hcm-work-tools`}>
+        <Button size="small" aria-pressed={!focused} onClick={() => setIds(chosen, false)}>{t`勾选虚化`}</Button>
+        <Button size="small" aria-pressed={!!focused} onClick={() => setIds(chosen, true)}>{t`勾选对焦`}</Button>
+        <span>{t`可多选`}</span>
+      </div>
+      <div className={`${styles.actors} hcm-actors`}>
+        {figures.map(({ id, name }) => <label className="hcm-check" key={id}>
+          <input type="checkbox" checked={chosen.includes(id)} onChange={event => {
+            setIds(event.target.checked ? [...chosen, id] : chosen.filter(item => item !== id), !!focused);
+          }} /> {id} · {name}
+        </label>)}
+      </div>
+      <p className={styles.help}>{!figures.length ? t`请先载入有立绘的画面。`
+        : focused ? chosen.length ? t`勾选的立绘保持清晰，其余立绘虚化。` : t`请选择要保持清晰的立绘。未勾选时不虚化立绘。`
+          : t`只虚化勾选的立绘，其余立绘保持清晰。`}</p>
+    </>}
+    {depth && <>
+      {(depth.all || chosen) && <NumberField
+        label={focused ? t`其他立绘虚化` : chosen ? t`选中立绘虚化` : figures.length > 1 ? t`全部立绘虚化` : t`立绘虚化`}
+        min={0} max={30} step={.5} value={depth.others} onChange={others => onChange({ ...depth, others })} />}
+      <NumberField label={t`背景虚化`} min={0} max={30} step={.5}
+        value={depth.bg} onChange={bg => onChange({ ...depth, bg })} />
+    </>}
+  </div>;
 }
 
 interface CameraGesture {
@@ -179,7 +229,8 @@ function CameraDialog({ props, initial, actors, theme, view, setView, panel, set
       const { objects } = capture;
       setBoxes(Object.fromEntries(objects.map(({ id, bounds }) => [id, bounds])));
       setStatus(result.targets.length ? t`完整构图预览：${result.targets.length} 个对象；切换选择保留其他对象的调整`
-        : t`尚未调整对象，当前构图保持原样；请选择对象或开启整体联动`);
+        : candidate.points.some(point => point.depth) ? t`正在预览局部景深，无需选择运镜对象`
+          : t`尚未调整对象，当前构图保持原样；请选择对象或开启整体联动`);
       return true;
     } catch (failure) {
       setStatus(errorText(failure));
@@ -256,7 +307,7 @@ function CameraDialog({ props, initial, actors, theme, view, setView, panel, set
         try {
           const runtime = cameraRuntime();
           const stage = runtime?.status();
-          if (runtime && stage?.ready && stage.actors.every(actor => actor.ready)) {
+          if (runtime && stage?.ready) {
             const capture = runtime.objects();
             sessionRef.current = { runtime, capture };
             setSession(sessionRef.current);
@@ -277,8 +328,18 @@ function CameraDialog({ props, initial, actors, theme, view, setView, panel, set
         setStatus(t`载入运镜前画面超时，请确认游戏预览已打开后重试。`);
       }
     };
-    loadTimer.current = window.setTimeout(waitForStage, 100);
+    loadTimer.current = window.setTimeout(waitForStage, 150);
   }
+
+  useEffect(() => {
+    if (!loading) return;
+    const generation = loadGeneration.current;
+    const onReady = ({ ready }: { ready: boolean }) => {
+      if (ready && generation === loadGeneration.current && !sessionRef.current) load();
+    };
+    eventBus.on('editor-preview:ready', onReady);
+    return () => eventBus.off('editor-preview:ready', onReady);
+  }, [loading, props.targetPath, props.sentence.startLine]);
 
   useEffect(() => {
     load();
@@ -475,11 +536,15 @@ function CameraDialog({ props, initial, actors, theme, view, setView, panel, set
   function geometryField(label: string, key: CameraField) {
     const isZoom = key.startsWith('zoom');
     const multiplier = isZoom ? 100 : 1;
-    const range = isZoom ? { min: 10, max: 1000 } : { min: -100000, max: 100000 };
+    const value = displayGeometry[key] ?? 0;
+    const max = key === 'rotation' ? 3600000 : 100000;
+    const range = isZoom ? { min: 10, max: 1000 } : { min: -max, max };
     const halfAxis = (key === 'offsetX' ? size.width : size.height) / 2;
-    return <NumberField key={`${selected}:${selection.join(',')}:${key}`} label={label} value={displayGeometry[key] * multiplier}
-      {...range} sliderMin={isZoom ? 50 : -halfAxis} sliderMax={isZoom ? 300 : halfAxis}
-      mixed={geometryValues.some(value => Math.abs(value[key] - displayGeometry[key]) > .00001)}
+    const sliderMax = key === 'rotation' ? 180 : halfAxis;
+    return <NumberField key={`${selected}:${selection.join(',')}:${key}`} label={label} value={value * multiplier}
+      {...range} sliderMin={isZoom ? 50 : -sliderMax} sliderMax={isZoom ? 300 : sliderMax}
+      sliderStep={key === 'rotation' ? .1 : undefined}
+      mixed={geometryValues.some(geometry => Math.abs((geometry[key] ?? 0) - value) > .00001)}
       disabled={!editable} onChange={value => editGeometry(key, value / multiplier)} />;
   }
 
@@ -702,8 +767,8 @@ function CameraDialog({ props, initial, actors, theme, view, setView, panel, set
               {config.action === 'restore' && <label><input type="checkbox" checked={config.restoreAll}
                 onChange={event => update({ ...config, restoreAll: event.target.checked })} /> {t`恢复全部运镜对象（包括舞台）`}</label>}
               <p className={styles.help}>{config.action === 'restore'
-                ? t`恢复运镜前的位置和缩放；人物动作、表情和滤镜继续保留。`
-                : config.scope === 'objects' ? t`选择只切换正在编辑的对象，各对象已做的调整持续保留。整体联动会在这些不同构图上一起移动或缩放。`
+                ? t`恢复运镜前的位置、缩放和旋转，人物动作、表情和滤镜继续保留。`
+                : config.scope === 'objects' ? t`选择只切换正在编辑的对象，各对象已做的调整持续保留。整体联动会在这些不同构图上一起移动、缩放或旋转。`
                   : t`整体移动舞台里的对象；各对象自身的变换仍保留，可用恢复全部运镜还原。`}</p>
               </section>
               <section className={styles.panel}>
@@ -713,6 +778,7 @@ function CameraDialog({ props, initial, actors, theme, view, setView, panel, set
               {move && <>
                 {geometryField(t`等比缩放（%）`, 'zoom')}
                 {geometryField(t`X轴位移（px）`, 'offsetX')}{geometryField(t`Y轴位移（px）`, 'offsetY')}
+                {geometryField(t`旋转角度（°）`, 'rotation')}
                 <label><input type="checkbox" checked={linked} onChange={event => setPanelField('linked', event.target.checked)} /> {t`联动 X／Y 缩放`}</label>
                 <div className={styles.fields}>
                   {geometryField(t`X轴缩放（%）`, 'zoomX')}{geometryField(t`Y轴缩放（%）`, 'zoomY')}
@@ -740,6 +806,7 @@ function CameraDialog({ props, initial, actors, theme, view, setView, panel, set
                   </div>}
                 </details>}
               </>}
+              {move && <CameraDepthOptions depth={point.depth} figures={figures} onChange={depth => editPoint({ depth })} />}
               <label className={styles.field}><span>{t`运动缓动`}</span><select value={config.ease}
                 onChange={event => update({ ...config, ease: event.target.value as CameraConfig['ease'] })}>
                 <option value="easeInOut">{t`平滑起停`}</option><option value="linear">{t`匀速`}</option>
@@ -786,11 +853,13 @@ export default function SetCamera(props: ISentenceEditorProps) {
   const [error, setError] = useState('');
   const [flags, setFlags] = useState(() => readCameraFlags(props.sentence));
   const [actors, setActors] = useState<CameraActor[]>([]);
+  const priorCamera = useRef<CameraConfig>();
   const source = useMemo(() => {
     try { return { config: readCameraConfig(props.sentence.content) }; }
     catch (failure) { return { config: defaultCameraConfig, error: errorText(failure) }; }
   }, [props.sentence.content]);
   const { config } = source;
+  const clearing = config.action === 'restore' && config.restoreAll;
   const configuredIds = useMemo(() => [...new Set([
     ...(config.targets.figures === 'all' ? [] : config.targets.figures),
     ...config.points.flatMap(point => Object.keys(point.objects ?? {})),
@@ -821,6 +890,7 @@ export default function SetCamera(props: ISentenceEditorProps) {
 
   function changePreset(value: CameraPreset) {
     try {
+      if (value === 'restore' && !clearing) priorCamera.current = config;
       const runtime = cameraRuntime();
       const session = runtime?.status().ready ? { runtime, capture: runtime.objects() } : undefined;
       props.onSubmit(cameraSentence(applyCameraPreset(config, value, actors, session), props.sentence, flags));
@@ -828,6 +898,27 @@ export default function SetCamera(props: ISentenceEditorProps) {
       setPreset(value);
       setError('');
     } catch (failure) { setError(errorText(failure)); }
+  }
+
+  function writeConfig(next: CameraConfig) {
+    try {
+      props.onSubmit(cameraSentence(next, props.sentence, flags));
+      setPreset('');
+      setError('');
+    } catch (failure) { setError(errorText(failure)); }
+  }
+
+  function toggleClear(enabled: boolean) {
+    if (enabled) {
+      priorCamera.current = config;
+      const next = applyCameraPreset(defaultCameraConfig, 'restore', actors);
+      next.ease = config.ease;
+      next.points[0].duration = 0;
+      writeConfig(next);
+    } else {
+      writeConfig(priorCamera.current ?? defaultCameraConfig);
+      priorCamera.current = undefined;
+    }
   }
 
   function changeFlag(key: keyof CameraFlags, value: boolean) {
@@ -846,12 +937,19 @@ export default function SetCamera(props: ISentenceEditorProps) {
   return <div className={`${sentenceStyles.sentenceEditorContent} hcm-card`} data-hcm-theme={theme}>
     <div className={`${sentenceStyles.editItem} hcm-inline`}>
       <CommonOptions title={t`整体运镜方案`}>
-        <CameraPresetPicker value={preset} onChange={changePreset} />
+        <CameraPresetPicker value={clearing ? 'restore' : preset} onChange={changePreset} />
       </CommonOptions>
       <CommonOptions title={t`运镜设置`}>
         <Button onClick={() => setOpen(true)}>{t`编辑运镜`}</Button>
       </CommonOptions>
-      <span className={`${styles.summary} hcm-summary`}>{summary} · {config.scope === 'objects' ? t`背景／立绘独立构图` : t`舞台整体`}</span>
+      <CommonOptions title={t`清理运镜状态`}>
+        <TerreToggle title="" isChecked={clearing} onText={t`恢复全部运镜，0 毫秒立即恢复`}
+          offText={t`将本句切换为恢复全部运镜，可设置过渡用时`} onChange={toggleClear} />
+      </CommonOptions>
+      {clearing ? <CommonOptions title={t`清理用时（毫秒）`}>
+        <NumberField hideSlider label={t`清理用时（毫秒）`} value={config.points[0].duration} min={0} max={600000}
+          onChange={duration => writeConfig({ ...config, points: [{ ...config.points[0], duration: Math.round(duration) }, ...config.points.slice(1)] })} />
+      </CommonOptions> : <span className={`${styles.summary} hcm-summary`}>{summary} · {config.scope === 'objects' ? t`背景／立绘独立构图` : t`舞台整体`}</span>}
       <CommonOptions title={t`跨语句动画`}>
         <TerreToggle title="" isChecked={flags.keep} onText={t`动画跨越后续语句继续播放`}
           offText={t`切换语句时结束本段动画`} onChange={value => changeFlag('keep', value)} />

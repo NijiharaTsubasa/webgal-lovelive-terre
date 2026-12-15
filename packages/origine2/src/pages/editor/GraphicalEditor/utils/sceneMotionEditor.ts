@@ -202,11 +202,6 @@ function previewFigures() {
   catch { return []; }
 }
 
-export function supportsFigureColor(target: string) {
-  return previewFigures().some(figure => figure.key === target && !figure.isExiting &&
-    figure.sourceType === 'live2d' && !!figure.pixiContainer?.children[0]?.internalModel);
-}
-
 export function windTargets() {
   return [...new Set(previewFigures().filter(figure => !figure.isExiting && (
     figure.sourceType === 'gltf' ||

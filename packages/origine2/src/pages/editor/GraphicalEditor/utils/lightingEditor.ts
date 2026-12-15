@@ -17,6 +17,7 @@ export const goboChoices = [
 ] as const;
 
 const lightNumbers = {
+  portrait: [0, 2],
   rayZIndex: [0, 1000], chamferGlow: [0, 4], chamferWidth: [0, 64], chamferBlur: [0, 8],
   rayDensity: [0, 20], rayLength: [.1, 20], rayPhase: [0, .85], rayContact: [0, 1], rayParallel: [0, 40],
   rayAirStart: [0, 20], raySurface: [0, 20], rayAimX: [-4, 5], rayAimY: [-4, 5], rayNoise: [0, 1],
@@ -85,7 +86,7 @@ export interface LightingConfig extends LightingPose {
 
 export const defaultLight: Light = {
   id: 'key', enabled: true, type: 'point', x: .25, y: .15, z: 1, color: '#ffecd5', intensity: .075,
-  radius: 1.05, angle: 45, direction: 90, cone: 65, backlight: false, rim: .25, rayZIndex: 1.8,
+  radius: 1.05, angle: 45, direction: 90, cone: 65, backlight: false, rim: .25, rayZIndex: 1.8, portrait: 0,
   chamferGlow: 0, chamferWidth: 6, chamferBlur: 1.5, rays: 0, rayAperture: .32, softness: 18,
   depth: .16, shadow: .55, areaAspect: 1.8, shadowMode: 'follow', shadowLink: true, shadowDirection: 35,
   shadowDistance: .18, shadowScale: 1, shadowColor: '#192131', shadowProjection: 'wall', shadowGroundLength: 1.2,
@@ -177,10 +178,14 @@ function normalizeTargets(value: unknown): LightingTargets {
   };
 }
 
-function normalizeLight(value: unknown, index: number): Light {
+function normalizeLight(value: unknown, index: number, list: unknown[]): Light {
   const input = record(value);
   const light = { ...defaultLight, ...input } as Light;
-  light.id = typeof input.id === 'string' && input.id ? input.id : `light-${index + 1}`;
+  if (typeof input.id === 'string' && input.id) light.id = input.id;
+  else {
+    light.id = `light-${index + 1}`;
+    while (list.some(candidate => record(candidate).id === light.id)) light.id += '-';
+  }
   light.enabled = input.enabled !== false;
   light.backlight = input.backlight === true;
   light.type = lightShapes.some(([type]) => type === light.type) ? light.type : 'point';
@@ -275,7 +280,9 @@ export function readLighting(text: string) {
   let parsed: unknown = JSON.parse(text);
   if (typeof parsed === 'string') parsed = JSON.parse(parsed);
   const config = record(parsed);
-  if (!Array.isArray(config.lights) || config.lights.length > 32) throw new Error('配置需要包含 lights 数组，最多 32 盏灯。');
+  if (config !== parsed || config.lights !== undefined && (!Array.isArray(config.lights) || config.lights.length > 32)) {
+    throw new Error('灯光配置应为对象。lights 可省略，填写时须为数组且最多 32 盏灯。');
+  }
   if (config.animation !== undefined) {
     const animation = record(config.animation);
     if (!['off', 'once', 'loop', 'pingpong'].includes(String(animation.mode))) throw new Error('灯光动画播放方式无效。');

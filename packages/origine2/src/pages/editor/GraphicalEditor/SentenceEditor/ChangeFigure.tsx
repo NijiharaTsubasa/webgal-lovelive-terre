@@ -30,7 +30,6 @@ import useGltfCatalog, { GltfCatalogEnabledContext } from '@/hooks/gltf/useGltfC
 import GltfFigurePicker from '@/components/gltf/GltfFigurePicker';
 import { splitFigureConfigs, figurePartConfig } from '@/utils/gltf/figureComposition';
 import { useExtendedStageFeatures } from '@/utils/projectEngine';
-import { sceneMotionFigureTarget, supportsFigureColor } from '../utils/sceneMotionEditor';
 
 type FigurePosition = "" | "left" | "left14" | "left13" | "right13" | "right14" | "right";
 type AnimationFlag = "" | "on";
@@ -156,27 +155,13 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const [isGltfFormat, setIsGltfFormat] = useState(false);
   const [isConfigLive2D, setIsConfigLive2D] = useState(false);
   const [nativeColorFile, setNativeColorFile] = useState('');
-  const [previewColorTarget, setPreviewColorTarget] = useState('');
   const [supportsLive2DExpressions, setSupportsLive2DExpressions] = useState(false);
   const [nativeExpressions, setNativeExpressions] = useState<NativeExpressionOptions>({ eyes: [], mouths: [], defaults: {} });
   const [expressionOptionsReady, setExpressionOptionsReady] = useState(false);
   const motionFigureFile = figureFile.value === t`选择立绘文件` ? '' : figureFile.value;
-  const motionTarget = sceneMotionFigureTarget(props.sentence);
-  const inPlaceUpdate = extended && !motionFigureFile && !clear.value &&
-    ['walk', 'hairColor', 'irisColor'].some(key => getArgByKey(props.sentence, key) !== '');
-  useEffect(() => {
-    if (!inPlaceUpdate) return;
-    const read = () => setPreviewColorTarget(supportsFigureColor(motionTarget) ? motionTarget : '');
-    read();
-    const timer = window.setInterval(read, 250);
-    return () => {
-      window.clearInterval(timer);
-      setPreviewColorTarget('');
-    };
-  }, [inPlaceUpdate, motionTarget, props.targetPath]);
-  const supportsColor = !clear.value && (inPlaceUpdate && previewColorTarget === motionTarget ||
-    !!motionFigureFile && (nativeColorFile === motionFigureFile ||
-      motionFigureFile.endsWith('.jsonl') || motionFigureFile.endsWith('.wmdl')));
+  const clearing = isNoFile || clear.value;
+  const supportsColor = !clearing && !!motionFigureFile && (nativeColorFile === motionFigureFile ||
+    motionFigureFile.endsWith('.jsonl') || motionFigureFile.endsWith('.wmdl'));
   const motionDescriptions = useMemo(() => new Map(gltfCatalog.resources
     .filter(entry => entry.type === 'motion' && typeof entry.description === 'string' && entry.description.trim())
     .map(entry => [entry.name, entry.description!])), [gltfCatalog.resources]);
@@ -850,11 +835,12 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
       <CommonOptions key="isNoDialog" title={t`清除立绘`}>
         <TerreToggle title="" onChange={(newValue) => {
           if (!newValue) {
-            figureFile.set(t`选择立绘文件`);
+            clear.set(false);
+            if (isNoFile) figureFile.set(t`选择立绘文件`);
           } else
             figureFile.set("none");
           submit();
-        }} onText={t`清除立绘`} offText={t`显示立绘`} isChecked={isNoFile} />
+        }} onText={t`清除立绘`} offText={t`显示立绘`} isChecked={clearing} />
       </CommonOptions>
       <CommonOptions key="clearFigure" title={t`立绘清除参数`}>
         <TerreToggle title="" onChange={(newValue) => {
@@ -862,7 +848,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           submit();
         }} onText={t`使用 clear 参数清除`} offText={t`不使用 clear 参数`} isChecked={clear.value} />
       </CommonOptions>
-      {!isNoFile &&
+      {!clearing &&
         <CommonOptions key="1" title={t`立绘文件`}>
           <div className={styles.filePreviewRow}>
             <AssetPreview basePath="figure" file={figureFile.value} />
@@ -1023,7 +1009,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         json.set(value);
         submit();
       }} />
-      {extended && <FigureWalkControl {...props} file={motionFigureFile} />}
+      {extended && !clearing && motionFigureFile && <FigureWalkControl {...props} file={motionFigureFile} />}
       {extended && supportsColor && <FigureColorControl {...props} file={motionFigureFile} />}
     </div>
   </div>;

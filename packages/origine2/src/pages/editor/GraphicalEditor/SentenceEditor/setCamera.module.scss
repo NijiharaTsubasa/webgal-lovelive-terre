@@ -166,6 +166,29 @@
   align-items: center;
 }
 
+.singleNumber { width: 112px; }
+
+.focusOptions {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.actors {
+  display: flex;
+  gap: 0 12px;
+  flex-wrap: wrap;
+
+  label {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    font-size: var(--fontSizeBase200, 12px);
+    margin: 8px 0;
+  }
+  input { accent-color: var(--colorBrandForeground1); }
+}
+
 .numberSlider input[type='range'], .observation input, .time input {
   width: 100%;
   accent-color: var(--colorBrandForeground1);
