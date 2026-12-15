@@ -2,7 +2,7 @@ import {ReactNode} from "react";
 import styles from './optionCategory.module.scss';
 
 interface IOptionCategoryProps {
-    title: string;
+    title: ReactNode;
     children: ReactNode,
     column?:boolean,
 }

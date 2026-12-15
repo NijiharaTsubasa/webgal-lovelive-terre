@@ -25,6 +25,8 @@ import { eventBus } from '@/utils/eventBus';
 import { ISentence } from 'webgal-parser/src/interface/sceneInterface';
 import { createPortal } from 'react-dom';
 import TransformableBox from '@/pages/editor/TransformableBox/TransformableBox';
+import { resolveTransformTarget } from '../../TransformableBox/referenceBoxGeometry';
+import { matchFigureTone } from '../utils/matchFigureTone';
 import { parseTransformObject } from '../utils/cinematicFilters';
 
 /**
@@ -387,6 +389,20 @@ export function EffectEditor(props: {
     explicitFields.scaleY,
     explicitFields.rotation,
   ]);
+  const [toneNote, setToneNote] = useState('');
+  const toneAuto = useRef<EffectFields>({});
+  const matchTone = (level: 1 | 2 | 3) => {
+    const key = resolveTransformTarget({ lineContent, lineSentence: props.sentence });
+    if (!key) return;
+    const fields = createEffectFieldsFromObject(live.current.draft, effectConfig);
+    const result = matchFigureTone(level, key, props.sentence.content, fields, toneAuto.current);
+    setToneNote(result.note);
+    if (result.fields) {
+      toneAuto.current = result.added;
+      changeFields(result.fields);
+      submit();
+    }
+  };
   const previewControl = document.getElementById('gamePreviewControl');
   return (
     <>
@@ -439,7 +455,15 @@ export function EffectEditor(props: {
         previewControl,
       )}
       {fieldGroups.map((group, index) => (
-        <OptionCategory key={index + 1} title={group.title}>
+        <OptionCategory key={index + 1} title={index === 2 && lineContent.startsWith('changeFigure:') && props.sentence.content !== 'none' ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {group.title}
+            <Button type="button" size="small" appearance="primary" title="按当前背景重算立绘颜色，保留位置和缩放" onClick={() => matchTone(1)}>立绘溶图</Button>
+            <Button type="button" size="small" title="调色并按来光方向添加轮廓光，保留手调倒角" onClick={() => matchTone(2)}>溶图二档（加倒角）</Button>
+            <Button type="button" size="small" title="调色并按环境光添加倒角和泛光，保留手调效果" onClick={() => matchTone(3)}>溶图三档（加泛光）</Button>
+            <small role="status" style={{ fontWeight: 400 }}>{toneNote || '根据预览背景自动调色'}</small>
+          </div>
+        ) : group.title}>
           {index === 2 || index === 4 ? ( // 有拾色器的组
             <>
               <ColorPicker

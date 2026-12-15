@@ -8,6 +8,7 @@ import {t} from "@lingui/macro";
 import WheelDropdown from "@/pages/editor/GraphicalEditor/components/WheelDropdown";
 import { combineSubmitString } from "@/utils/combineSubmitString";
 import { useExtendedStageFeatures } from "@/utils/projectEngine";
+import PixiPerformOptions from "./PixiPerformOptions";
 
 export default function PixiPerform(props: ISentenceEditorProps) {
   const extended = useExtendedStageFeatures();
@@ -19,27 +20,37 @@ export default function PixiPerform(props: ISentenceEditorProps) {
     ["cherryBlossoms", t`櫻花`],
     ["bfDownpour", "瓢泼大雨"],
     ["bfDownpour2", "瓢泼大雨2"],
-    ["bfFireflies", "金色萤火"],
     ["bfSunDust", "晨光浮尘"],
-    ["bfDandelion", "蒲公英轻舞"],
+    ["bfLeafShade", "树影斑驳"],
+    ["bfSunFlare", "夕阳镜头光晕"],
+    ["bfFog", "流动薄雾"],
+    ["bfWindowRain", "窗上雨痕"],
+    ["bfFireflies", "金色萤火"],
     ["bfAutumnLeaves", "秋叶飘落"],
-    ["bfBlueButterflies", "蓝蝶飞舞"],
     ["bfRosePetals", "玫瑰花雨"],
-    ["bfBubbles", "水色气泡"],
+    ["bfOldFilm", "旧胶片回忆"],
     ["bfStardust", "梦幻星尘"],
-    ["bfShootingStars", "流星划夜"],
-    ["bfEmbers", "余烬升腾"],
+    ["bfHearts", "怦然心动"],
+    ["bfFocusLines", "漫画集中线"],
+    ["bfPressure", "紧张压迫"],
+    ["bfPenlights", "演唱会荧光棒"],
+    ["bfGoldenStage", "黄金舞台·华丽"],
     ["bfConfetti", "缤纷彩纸"],
     ["bfFireworks", "绚彩烟花"],
-    ["bfGalaxyVortex", "星河旋涡·华丽"],
-    ["bfAuroraCurtain", "极光天幕·华丽"],
-    ["bfArcaneCircle", "魔法阵展开·华丽"],
+    ["bfSignal", "信号故障"],
     ["bfThunderstorm", "雷暴降临·华丽"],
-    ["bfGoldenStage", "黄金舞台·华丽"],
-    ["bfMeteorStorm", "流星暴雨·华丽"],
+    ["bfDandelion", "蒲公英轻舞"],
+    ["bfBubbles", "水色气泡"],
+    ["bfBlueButterflies", "蓝蝶飞舞"],
+    ["bfEmbers", "余烬升腾"],
+    ["bfShootingStars", "流星划夜"],
     ["bfPrismBokeh", "炫彩光海·华丽"],
-    ["bfPetalVortex", "玫瑰风暴·华丽"],
+    ["bfMeteorStorm", "流星暴雨·华丽"],
     ["bfButterflyDream", "蝶群幻境·华丽"],
+    ["bfPetalVortex", "玫瑰风暴·华丽"],
+    ["bfAuroraCurtain", "极光天幕·华丽"],
+    ["bfGalaxyVortex", "星河旋涡·华丽"],
+    ["bfArcaneCircle", "魔法阵展开·华丽"],
     ["bfWarpTunnel", "时空跃迁·华丽"],
   ]);
 
@@ -49,7 +60,8 @@ export default function PixiPerform(props: ISentenceEditorProps) {
   if (!extended) {
     for (const name of effects.keys()) if (name.startsWith('bf')) effects.delete(name);
   }
-  const usePreset = isUsePreset.value && effects.has(effectName.value);
+  const usePreset = isUsePreset.value && (extended || effects.has(effectName.value));
+  const presetLabel = effects.get(effectName.value);
 
   const submit = () => {
     const submitString = combineSubmitString(
@@ -76,7 +88,7 @@ export default function PixiPerform(props: ISentenceEditorProps) {
       {!isSetEffectsOff.value && <CommonOptions key="2" title={t`特效来源`}>
         <TerreToggle title="" onChange={(newValue) => {
           isUsePreset.set(newValue);
-          if (newValue && !effects.has(effectName.value)) {
+          if (!extended && newValue && !effects.has(effectName.value)) {
             effectName.set('snow');
             submit();
           }
@@ -87,12 +99,20 @@ export default function PixiPerform(props: ISentenceEditorProps) {
         <WheelDropdown
           options={effects}
           value={effectName.value}
+          {...(extended && {
+            positioning: { autoSize: 'width' as const },
+            listbox: { 'aria-label': '预制特效列表，可上下滚动', className: styles.pixiPresetList },
+            style: { minWidth: 160, maxWidth: '100%' },
+          })}
           onValueChange={(newValue) => {
             effectName.set(newValue?.toString() ?? "");
             submit();
           }}
         />
       </CommonOptions>}
+      {extended && usePreset && !isSetEffectsOff.value && presetLabel !== undefined &&
+        <PixiPerformOptions key={effectName.value} id={effectName.value} label={presetLabel}
+          sentence={props.sentence} onSubmit={props.onSubmit} />}
       {!usePreset && !isSetEffectsOff.value && < CommonOptions title={t`自定义特效名称`} key="3">
         <input value={effectName.value}
           onChange={(ev) => {
