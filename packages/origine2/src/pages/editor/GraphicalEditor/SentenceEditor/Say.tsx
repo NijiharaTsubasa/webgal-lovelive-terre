@@ -1,3 +1,4 @@
+import { useExtendedStageFeatures } from "@/utils/projectEngine";
 import { ISentenceEditorProps } from "./index";
 import { useValue } from "../../../../hooks/useValue";
 import { getArgByKey } from "../utils/getArgByKey";
@@ -18,6 +19,7 @@ type FigurePosition = "" | "left" | "left14" | "left13" | "center" | "right13" |
 type FontSize = "default" | "small" | "medium" | "large";
 
 export default function Say(props: ISentenceEditorProps) {
+  const extended = useExtendedStageFeatures();
   const currentValue = useValue(props.sentence.content.split("|"));
   const currentSpeaker = useValue(getArgByKey(props.sentence, "speaker").toString());
   const vocal = useValue(getArgByKey(props.sentence, "vocal").toString() ?? "");
@@ -329,7 +331,7 @@ export default function Say(props: ISentenceEditorProps) {
               onCompositionStart={handleCompositionStart}
               onCompositionEnd={handleCompositionEnd}
               className={styles.sayInput}
-              placeholder={t`立绘 ID`}
+              placeholder={extended ? "立绘 ID（多人用 + 连接，如 anon+tomori）" : t`立绘 ID`}
               style={{ width: "100%" }}
             />
           </CommonOptions>
