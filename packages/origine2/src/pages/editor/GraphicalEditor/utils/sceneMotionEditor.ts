@@ -1,6 +1,7 @@
 import type { ISentence } from 'webgal-parser/src/interface/sceneInterface';
 import { combineSubmitString } from '@/utils/combineSubmitString';
 import { getArgByKey } from './getArgByKey';
+import type { FigurePose, PoseModelData } from './figurePose';
 
 export const defaultHandheldConfig = {
   enabled: true, strength: 24, period: 6, horizontal: 70, vertical: 55, roll: 12, cover: 1, fade: 650,
@@ -170,7 +171,8 @@ export function sceneMotionFigureTarget(sentence: ISentence) {
 interface SceneMotionPreview {
   set: (owner: string, kind: SceneMotionKind, config: SceneMotionConfig, replay?: boolean) => void;
   figure: (owner: string, target: string, line: number, values:
-    { bfxWalk: ReturnType<typeof walkPreview> } | ReturnType<typeof colorPreview>) => void;
+    { bfxWalk: ReturnType<typeof walkPreview> } | ReturnType<typeof colorPreview> | { bfxPose: { to: FigurePose } }) => void;
+  poseData?: (target: string) => PoseModelData | null | undefined;
   figurePresent: (target: string, file?: string) => boolean;
   clear: (owner: string) => void;
 }

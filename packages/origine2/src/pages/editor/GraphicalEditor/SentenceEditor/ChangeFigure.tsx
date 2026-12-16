@@ -2,6 +2,7 @@ import CommonOptions from "../components/CommonOption";
 import { CinematicFilterControl } from "../components/CinematicFilterControl";
 import { FigureWalkControl } from '../components/FigureWalkControl';
 import { FigureColorControl } from '../components/FigureColorControl';
+import { FigurePoseControl } from '../components/FigurePoseControl';
 import { ISentenceEditorProps } from "./index";
 import styles from "./sentenceEditor.module.scss";
 import ChooseFile from "../../ChooseFile/ChooseFile";
@@ -152,7 +153,8 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const [isJsonlFormat, setIsJsonlFormat] = useState(false);
   const gltfEnabled = useContext(GltfCatalogEnabledContext);
   const { catalog: gltfCatalog, refresh: refreshGltfCatalog } = useGltfCatalog(gltfEnabled ? gameDir : undefined);
-  const [isGltfFormat, setIsGltfFormat] = useState(false);
+  const [gltfFile, setGltfFile] = useState('');
+  const isGltfFormat = !!gltfFile && gltfFile === figureFile.value;
   const [isConfigLive2D, setIsConfigLive2D] = useState(false);
   const [nativeColorFile, setNativeColorFile] = useState('');
   const [supportsLive2DExpressions, setSupportsLive2DExpressions] = useState(false);
@@ -162,6 +164,8 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const clearing = isNoFile || clear.value;
   const supportsColor = !clearing && !!motionFigureFile && (nativeColorFile === motionFigureFile ||
     motionFigureFile.endsWith('.jsonl') || motionFigureFile.endsWith('.wmdl'));
+  const supportsPose = !clearing && !isHaveSpineArg && (isGltfFormat ||
+    (!!motionFigureFile && (nativeColorFile === motionFigureFile || /\.(jsonl|wmdl)$/i.test(motionFigureFile))));
   const motionDescriptions = useMemo(() => new Map(gltfCatalog.resources
     .filter(entry => entry.type === 'motion' && typeof entry.description === 'string' && entry.description.trim())
     .map(entry => [entry.name, entry.description!])), [gltfCatalog.resources]);
@@ -367,7 +371,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
       setL2dMotionsList([]);
       setL2dExpressionsList([]);
       setSpineSkinsList([]);
-      setIsGltfFormat(false);
+      setGltfFile('');
       setIsConfigLive2D(false);
       setNativeColorFile('');
       setSupportsLive2DExpressions(false);
@@ -397,7 +401,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
             setL2dExpressionsList((response.data?.expressions ?? []).map((entry: { name: string }) => entry.name));
             return;
           }
-          setIsGltfFormat(true);
+          setGltfFile(pathRaw);
           setSupportsLive2DExpressions(false);
           setNativeExpressions(modelOptions.nativeExpressions);
           const adapters: { config: string }[] = JSON.parse(selectedAdapterRegistryKey);
@@ -416,7 +420,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           setExpressionOptionsReady(true);
         }).catch(error => { if (!controller.signal.aborted) console.warn('glTF figure could not be read:', error); });
       } else {
-        setIsGltfFormat(false);
+        setGltfFile('');
         setSupportsLive2DExpressions(false);
         setL2dMotionsList([]);
         setL2dExpressionsList([]);
@@ -731,6 +735,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         </OptionCategory>
       )}
       {/* Live2D 与 glTF 立绘 */}
+      {extended && supportsPose && <FigurePoseControl key={motionFigureFile} {...props} file={motionFigureFile} gltf={isGltfFormat} />}
       {(isLive2DVariant || isGltfFormat) && !isSpineJsonFormat && (
         <>
           <OptionCategory key="commonOptionGroup" title={t`通用`}>

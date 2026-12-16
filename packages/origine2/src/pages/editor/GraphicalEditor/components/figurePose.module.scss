@@ -1,0 +1,64 @@
+.panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.tabs,
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tabs,
+.search {
+  margin-bottom: 8px;
+}
+
+.search,
+.parts {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+}
+
+.controls {
+  max-height: 32vh;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(98px, 1fr) minmax(68px, 2fr) 86px 32px;
+  gap: 9px;
+  align-items: center;
+  padding: 5px 0;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  button {
+    min-width: 28px;
+  }
+}
+
+.changed {
+  color: var(--colorBrandForeground1);
+}
+
+.footer {
+  margin-top: 6px;
+  gap: 8px;
+}
+
