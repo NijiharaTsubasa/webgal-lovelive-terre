@@ -17,12 +17,6 @@ msgstr ""
 msgid ";注释"
 msgstr ";주석"
 
-msgid "{0} 段 · {1} 秒"
-msgstr ""
-
-msgid "{0}滑块"
-msgstr ""
-
 msgid "*设置拾色器后，点击此按钮以保存更改"
 msgstr "*스포이드를 설정한 후, 버튼을 클릭하여 변경 사항을 저장하세요"
 
@@ -213,9 +207,6 @@ msgid "X轴缩放（%）"
 msgstr ""
 
 msgid "Y 缩放（倍）"
-msgstr ""
-
-msgid "Y（px）"
 msgstr ""
 
 msgid "Y轴位移"
@@ -518,6 +509,12 @@ msgstr "About"
 msgid "关联立绘"
 msgstr "연결된 스탠딩"
 
+msgid "关联立绘ID"
+msgstr ""
+
+msgid "关联立绘ID·多人说话使用+分隔"
+msgstr ""
+
 msgid "关闭"
 msgstr "닫기"
 
@@ -578,6 +575,9 @@ msgstr "분기 선택"
 msgid "分类（仅作标注）"
 msgstr ""
 
+msgid "切换为完整视图"
+msgstr ""
+
 msgid "切换到另一个场景文件，并清除当前场景"
 msgstr "다른 장면 파일로 전환한 뒤, 현재 장면을 초기화"
 
@@ -592,6 +592,9 @@ msgstr "인터페이스 언어 전환"
 
 msgid "切换立绘"
 msgstr "스탠딩 전환"
+
+msgid "切换立绘文件"
+msgstr ""
 
 msgid "切换立绘类型"
 msgstr ""
@@ -926,6 +929,9 @@ msgstr "장면 파일"
 msgid "场景返回"
 msgstr "씬 반환"
 
+msgid "基准站位"
+msgstr ""
+
 msgid "填写参数值"
 msgstr "파라미터 값 작성"
 
@@ -985,9 +991,6 @@ msgstr "글꼴 두께"
 
 msgid "存档变量"
 msgstr "세이브 변수"
-
-msgid "完整构图预览：{0} 个对象；切换选择保留其他对象的调整"
-msgstr ""
 
 msgid "定位到当前句子"
 msgstr ""
@@ -1157,6 +1160,9 @@ msgstr "좌측 정렬"
 msgid "已保存到当前工程"
 msgstr ""
 
+msgid "已关闭，自动播放会等待移动完成。开启后移动可持续到后续台词。"
+msgstr ""
+
 msgid "已创建"
 msgstr "생성됨"
 
@@ -1168,6 +1174,9 @@ msgstr ""
 
 msgid "已存在文件或文件夹 {0}，请输入其他名称"
 msgstr "{0} 파일 또는 폴더가 이미 존재합니다. 다른 이름을 입력해주세요"
+
+msgid "已开启，角色移动可持续到后续台词，不阻止自动播放推进。"
+msgstr ""
 
 msgid "已快进行数"
 msgstr "빨리 감기한 줄 수"
@@ -1247,9 +1256,6 @@ msgstr "현재 장면에 선택 가능한 태그가 없습니다"
 msgid "当前处于 portable 模式，实际数据目录由安装目录下的 data 文件夹决定。"
 msgstr "현재 portable 모드이며, 실제 데이터 목록은 다운로드 목록 내의 data 폴더에 의해 결정됩니다."
 
-msgid "当前指定 · {0}"
-msgstr ""
-
 msgid "当前效果参数无法解析，请先修正"
 msgstr ""
 
@@ -1267,9 +1273,6 @@ msgstr "현재 상태"
 
 msgid "当前环境不支持系统文件夹选择器，请手动输入路径。"
 msgstr "현재 환경은 시스템 파일 탐색기를 지원하지 않습니다. 경로를 수동으로 입력해 주세요."
-
-msgid "当前编辑：{editingLabel}"
-msgstr ""
 
 msgid "当前语句已不存在"
 msgstr ""
@@ -1508,9 +1511,6 @@ msgstr ""
 msgid "整个舞台（可选）"
 msgstr ""
 
-msgid "整体取景中心 {0}% / {1}%"
-msgstr ""
-
 msgid "整体对准人物取景"
 msgstr ""
 
@@ -1718,6 +1718,9 @@ msgstr "더 많은 옵션"
 msgid "更多配置"
 msgstr "추가 구성"
 
+msgid "更换文件"
+msgstr ""
+
 msgid "更新预设"
 msgstr ""
 
@@ -1726,6 +1729,12 @@ msgstr "UI 스타일 태그 교체"
 
 msgid "替换同目标动画"
 msgstr "동일 대상 애니메이션 교체"
+
+msgid "替换本句的立绘文件？"
+msgstr ""
+
+msgid "替换立绘文件"
+msgstr ""
 
 msgid "未指定"
 msgstr "지정되지 않음"
@@ -1741,6 +1750,9 @@ msgstr "이동 대상이 선택되지 않았습니다"
 
 msgid "本句前插入句子"
 msgstr "이 문장 앞에 문장 삽입"
+
+msgid "本句将使用 {0}。"
+msgstr ""
 
 msgid "本句执行后执行下一句"
 msgstr "이 문장 실행 후 다음 문장 실행"
@@ -1865,6 +1877,12 @@ msgstr "템플릿 목록"
 msgid "模糊"
 msgstr "흐림"
 
+msgid "横向位置（相对{0}）"
+msgstr ""
+
+msgid "横向偏移（相对{0}）"
+msgstr ""
+
 msgid "櫻花"
 msgstr "벚꽃"
 
@@ -1882,9 +1900,6 @@ msgstr "템플릿 구성을 불러오는 중"
 
 msgid "正在读取用户数据设置"
 msgstr "사용자 데이터 설정을 읽는 중"
-
-msgid "正在载入运镜前画面…"
-msgstr ""
 
 msgid "正在预览局部景深，无需选择运镜对象"
 msgstr ""
@@ -1906,6 +1921,9 @@ msgstr "각 플로차트에는 루트 노드를 하나만 둘 수 있습니다"
 
 msgid "永不换行"
 msgstr "줄바꿈 안 함"
+
+msgid "沿用当前立绘"
+msgstr ""
 
 msgid "法语"
 msgstr "프랑스어"
@@ -2000,6 +2018,12 @@ msgstr ""
 msgid "清理运镜状态"
 msgstr ""
 
+msgid "清空本句动作"
+msgstr ""
+
+msgid "清空本句表情"
+msgstr ""
+
 msgid "清除当前舞台的特殊效果"
 msgstr "현재 스테이지의 이펙트 초기화"
 
@@ -2047,12 +2071,6 @@ msgstr "게임 식별 코드"
 
 msgid "游戏配置"
 msgstr "게임 구성"
-
-msgid "游戏预览尚未连接。打开游戏预览后，重新载入画面。"
-msgstr ""
-
-msgid "游戏预览画布尚未就绪。"
-msgstr ""
 
 msgid "源代码"
 msgstr "소스 코드"
@@ -2120,6 +2138,9 @@ msgstr ""
 msgid "留在本句执行运镜"
 msgstr ""
 
+msgid "留空为不设置"
+msgstr ""
+
 msgid "留空使用默认值"
 msgstr "비워두면 기본값 사용"
 
@@ -2152,6 +2173,9 @@ msgstr "상대적"
 
 msgid "眨眼"
 msgstr "눈 깜박임"
+
+msgid "眨眼、注视等"
+msgstr ""
 
 msgid "眨眼间隔(毫秒)"
 msgstr "눈 깜박임 간격 (밀리초)"
@@ -2198,9 +2222,6 @@ msgstr "비디오 스킵 금지"
 msgid "禁用"
 msgstr "비활성화"
 
-msgid "秒"
-msgstr ""
-
 msgid "移动到回收站失败"
 msgstr "휴지통으로 이동하지 못했습니다"
 
@@ -2225,9 +2246,6 @@ msgstr "스탠딩 ID(선택 사항)"
 msgid "立绘位置"
 msgstr "스탠딩 위치"
 
-msgid "立绘插图的ID"
-msgstr "스탠딩 일러스트 ID"
-
 msgid "立绘文件"
 msgstr "스탠딩 파일"
 
@@ -2235,9 +2253,6 @@ msgid "立绘清除参数"
 msgstr "스탠딩 초기화 매개변수"
 
 msgid "立绘虚化"
-msgstr ""
-
-msgid "第 {0} 段 · {editingLabel}"
 msgstr ""
 
 msgid "等待"
@@ -2250,9 +2265,6 @@ msgid "等待时间（单位为毫秒）"
 msgstr "대기 시간(단위: 밀리초)"
 
 msgid "等效立绘参数"
-msgstr ""
-
-msgid "等效立绘参数 · 第 {0} 段终点"
 msgstr ""
 
 msgid "等比缩放（%）"
@@ -2339,9 +2351,6 @@ msgstr ""
 msgid "编辑图标"
 msgstr "아이콘 편집"
 
-msgid "编辑对象 {name}"
-msgstr ""
-
 msgid "编辑更多选项"
 msgstr "더 많은 옵션 편집"
 
@@ -2361,6 +2370,9 @@ msgid "编辑运镜"
 msgstr ""
 
 msgid "编辑项目预设"
+msgstr ""
+
+msgid "编辑风场"
 msgstr ""
 
 msgid "繁体中文"
@@ -2527,9 +2539,6 @@ msgstr "{0} 속성을 삭제하시겠습니까?"
 
 msgid "覆盖"
 msgstr "덮어쓰기"
-
-msgid "观察倍率 {0}%"
-msgstr ""
 
 msgid "观察倍率滑块"
 msgstr ""
@@ -2741,9 +2750,6 @@ msgstr ""
 msgid "载入运镜前画面"
 msgstr ""
 
-msgid "载入运镜前画面超时，请确认游戏预览已打开后重试。"
-msgstr ""
-
 msgid "输入 label 名称"
 msgstr "label 이름 입력"
 
@@ -2768,6 +2774,9 @@ msgstr "이 목록으로 이동"
 msgid "过渡时间（单位为毫秒）"
 msgstr "전환 시간(단위: 밀리초)"
 
+msgid "过渡时间（毫秒）"
+msgstr ""
+
 msgid "过滤文件"
 msgstr "파일 필터링"
 
@@ -2789,19 +2798,7 @@ msgstr ""
 msgid "运镜游戏预览"
 msgstr ""
 
-msgid "运镜第 {0} 段"
-msgstr ""
-
 msgid "运镜设置"
-msgstr ""
-
-msgid "运镜路径"
-msgstr ""
-
-msgid "运镜配置无效：{0}"
-msgstr ""
-
-msgid "运镜预览"
 msgstr ""
 
 msgid "运镜预览时间"
@@ -2884,6 +2881,9 @@ msgstr "디렉터리 선택"
 
 msgid "选择视频文件"
 msgstr "비디오 파일 선택"
+
+msgid "选择立绘 ID"
+msgstr ""
 
 msgid "选择立绘文件"
 msgstr "스탠딩 파일 선택"
@@ -3109,6 +3109,9 @@ msgstr "색상"
 
 msgid "颜色调整"
 msgstr "색상 조정"
+
+msgid "风场动效"
+msgstr ""
 
 msgid "饱和度"
 msgstr "채도"

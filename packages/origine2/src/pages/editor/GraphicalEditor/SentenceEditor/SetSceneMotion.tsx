@@ -12,7 +12,7 @@ import type { SceneMotionConfig, SceneMotionNumberKey } from '../utils/sceneMoti
 import type { ISentenceEditorProps } from './index';
 import styles from './sceneMotion.module.scss';
 
-export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOptions }: ISentenceEditorProps) {
+export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOptions, onDismiss }: ISentenceEditorProps & { onDismiss?: () => void }) {
   const isWind = sentence.command === windCommandType;
   const kind = isWind ? 'setWind' : 'setHandheld';
   const name = isWind ? '风场动效' : '晃动镜头';
@@ -73,6 +73,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
   const cancel = () => {
     sceneMotionPreview()?.clear(owner);
     setOpen(false);
+    onDismiss?.();
     EditorPreviewClient.sendSyncScene({
       scenePath: targetPath, lineNumber: endLine + 1, lineCommandString: `${kind}:`,
       force: true, settleMode: 'immediate',
@@ -91,6 +92,10 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
     setStatus('等待左侧预览');
     setOpen(true);
   };
+  useEffect(() => {
+    if (onDismiss) openEditor();
+  }, []);
+
   const wind = 'target' in draft ? draft : undefined;
   const camera = 'horizontal' in draft ? draft : undefined;
   const setTarget = (target: string) => setDraft(current => 'target' in current ? { ...current, target } : current);
@@ -102,6 +107,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
   const savedTarget = 'target' in savedConfig ? `${savedConfig.direction < 0 ? '向左' : '向右'} · ${savedConfig.target || '全部立绘'}` : '持续至关闭';
 
   return <div>
+    {!onDismiss && <>
     <div className={styles.actions}>
       <Button appearance="primary" onClick={openEditor}>编辑{name}</Button>
       {presets.map(([label, preset]) =>
@@ -110,6 +116,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
     </div>
     <small className={styles.summary}>{!saved ? '本句参数无效，编辑后可重新保存。'
       : savedConfig.enabled ? `强度 ${savedConfig.strength} · ${savedTarget}` : `关闭 · ${savedConfig.fade} 毫秒收稳`}</small>
+    </>}
     {open && <section className={styles.handheld} role="dialog" aria-label={name}
       onKeyDown={event => { if (event.key === 'Escape') cancel(); }}>
       <strong>{name}</strong>
@@ -174,7 +181,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
           sceneMotionPreview()?.clear(owner);
           save(draft, advance);
           setOpen(false);
-        }}>应用到本句</Button>
+        }}>{onDismiss ? '插入风场动效' : '应用到本句'}</Button>
       </div>
     </section>}
     {extraOptions}

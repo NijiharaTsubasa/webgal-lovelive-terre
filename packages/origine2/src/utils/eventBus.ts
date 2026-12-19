@@ -46,6 +46,7 @@ type IframeEvents = {
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 type EditorEvents = {
   'editor:update-scene': { scene: string };
+  'editor:add-quick-figure': import('@/pages/editor/GraphicalEditor/utils/quickFigureContext').QuickEntry;
   'editor:topbar-add-sentence': { sentence: string };
   'editor:open-global-terre-panel': {
     title: string;

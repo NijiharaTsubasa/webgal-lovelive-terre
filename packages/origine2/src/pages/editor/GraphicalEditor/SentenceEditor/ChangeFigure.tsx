@@ -8,11 +8,12 @@ import styles from "./sentenceEditor.module.scss";
 import ChooseFile from "../../ChooseFile/ChooseFile";
 import { useValue } from "../../../../hooks/useValue";
 import { getArgByKey } from "../utils/getArgByKey";
+import { Dismiss16Regular } from "@fluentui/react-icons";
 import TerreToggle from "../../../../components/terreToggle/TerreToggle";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { TerrePanel } from "@/pages/editor/GraphicalEditor/components/TerrePanel";
-import { Button, Input } from "@fluentui/react-components";
+import { Button, Combobox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Input, Option } from "@fluentui/react-components";
 import useEditorStore from "@/store/useEditorStore";
 import { t } from "@lingui/macro";
 import WheelDropdown from "@/pages/editor/GraphicalEditor/components/WheelDropdown";
@@ -31,11 +32,30 @@ import useGltfCatalog, { GltfCatalogEnabledContext } from '@/hooks/gltf/useGltfC
 import GltfFigurePicker from '@/components/gltf/GltfFigurePicker';
 import { splitFigureConfigs, figurePartConfig } from '@/utils/gltf/figureComposition';
 import { useBeifengEngine, useExtendedStageFeatures } from '@/utils/projectEngine';
+import { writeExit } from '../utils/quickFigure';
+import { QuickFigureContext } from '../utils/quickFigureContext';
+import { parseTransformObject } from '../utils/cinematicFilters';
 
 type FigurePosition = "" | "left" | "left14" | "left13" | "right13" | "right14" | "right";
 type AnimationFlag = "" | "on";
 type LoopMode = "true" | "false" | "disappear";
 type PanelType = "effect" | "moreOptions";
+const positionKeys = ["left", "left14", "left13", "right13", "right14", "right"] as const;
+
+function readQuickTransform(json: string) {
+  try {
+    const transform = parseTransformObject(json);
+    const position = transform.position;
+    return {
+      transform,
+      position: position && typeof position === 'object' && !Array.isArray(position)
+        ? { ...position } as Record<string, unknown>
+        : {},
+    };
+  } catch {
+    return null;
+  }
+}
 
 interface SharedNamedOption {
   type: 'motion' | 'expression';
@@ -115,22 +135,35 @@ function FigureSliderOption({
 export default function ChangeFigure(props: ISentenceEditorProps) {
   const gameDir = useEditorStore.use.subPage();
   const extended = useExtendedStageFeatures();
+  const quick = useContext(QuickFigureContext);
+  const entering = quick?.mode === 'enter';
+  const acting = quick?.mode === 'action';
+  const exiting = quick?.mode === 'exit';
+  const shortcut = entering || acting || exiting;
+  const editableId = quick?.mode === 'full';
   const panelType = useValue<PanelType>("effect");
   const updateExpand = useEditorStore.use.updateExpand();
   const isGoNext = useValue(!!getArgByKey(props.sentence, "next"));
   const figureFile = useValue(props.sentence.content);
   const isHaveSpineArg = figureFile.value.includes('?type=spine');
-  const figurePosition = useValue<FigurePosition>("");
+  const figurePosition = useValue<FigurePosition>(positionKeys.reduce<FigurePosition>((current, position) =>
+    getArgByKey(props.sentence, position) ? position : current, ''));
   // webgal-parser folds both "none" and an omitted file into ''. 北风 1.2 distinguishes them.
   const beifeng = useBeifengEngine();
-  const explicitNone = beifeng && !props.sentence.content && /^[^:]*:\s*none(?=\s*(?:-|;|$))/.test(props.rawSentence ?? '');
+  const explicitNone = (beifeng || exiting) && !props.sentence.content && /^[^:]*:\s*none(?=\s*(?:-|;|$))/.test(props.rawSentence ?? '');
   const updateOnly = beifeng && !props.sentence.content && !explicitNone && props.sentence.args.some(({ key }) =>
     ['walk', 'hairColor', 'irisColor', 'skinColor', 'clothColor', 'eyeLight', 'eyeBeam', 'bfxPose'].includes(key));
   const isNoFile = !updateOnly && (props.sentence.content === "" || props.sentence.content === "none");
   const clear = useValue(getArgByKey(props.sentence, "clear") === true);
   const id = useValue(getArgByKey(props.sentence, "id").toString() ?? "");
+  const idDraft = useValue<string | null>(null);
+  const customPosition = useValue(false);
+  const xDraft = useValue<string | null>(null);
+  const filePickerOpen = useValue<boolean | null>(null);
+  const [fileReplacement, setFileReplacement] = useState<{ file: string; apply: () => void } | null>(null);
   const json = useValue<string>(getArgByKey(props.sentence, 'transform') as string);
   const duration = useValue<number | string>(getArgByKey(props.sentence, "duration") as number);
+  const keepMovement = useValue(getArgByKey(props.sentence, 'keep') === true);
   const enterDuration = useValue<number | string>(getArgByKey(props.sentence, 'enterDuration') as number);
   const exitDuration = useValue<number | string>(getArgByKey(props.sentence, 'exitDuration') as number);
   const enterAnimation = useValue(getArgByKey(props.sentence, "enter").toString() ?? "");
@@ -167,6 +200,10 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const [expressionOptionsReady, setExpressionOptionsReady] = useState(false);
   const motionFigureFile = figureFile.value === t`选择立绘文件` ? '' : figureFile.value;
   const clearing = isNoFile || clear.value;
+  const activeFigure = quick?.figures.get(id.value);
+  const changingFile = filePickerOpen.value ?? (!!activeFigure && figureFile.value !== activeFigure.file);
+  const quickTransform = entering || acting ? readQuickTransform(json.value) : null;
+  const savedX = typeof quickTransform?.position.x === 'number' ? String(quickTransform.position.x) : '';
   const supportsColor = !clearing && !!motionFigureFile && (nativeColorFile === motionFigureFile ||
     motionFigureFile.endsWith('.jsonl') || motionFigureFile.endsWith('.wmdl'));
   const supportsPose = !clearing && !isHaveSpineArg && (isGltfFormat ||
@@ -315,6 +352,9 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
     const s = (p || "").toLowerCase();
     return s.endsWith(".webm") || s.endsWith(".mp4") || s.endsWith(".mov") || s.endsWith(".gif");
   };
+  const windFilePath = motionFigureFile.split(/[?#]/)[0];
+  const supportsQuickWind = !isHaveSpineArg && !isSpineJsonFormat &&
+    (!isVideoLike(windFilePath) || /\.gif$/i.test(windFilePath));
 
   function parseJsonlSummary(text: string): { motions: string[]; expressions: string[] } {
     const lines = text.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -543,17 +583,6 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   }, [isGltfFormat, supportsLive2DExpressions, gltfCatalog.resources]);
 
   useEffect(() => {
-    /**
-     * 初始化立绘位置
-     */
-    figurePositions.forEach((_, position) => {
-      if (position !== "" && getArgByKey(props.sentence, position)) {
-        figurePosition.set(position);
-      }
-    });
-  }, []);
-
-  useEffect(() => {
     if (animationFlag.value === "on") {
       setIsAccordionOpen(true);
     } else {
@@ -568,6 +597,13 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   }, [figureFile.value, isConfigLive2D]);
 
   const submit = () => {
+    if (exiting) {
+      props.onSubmit(writeExit(props.sentence, id.value, isGoNext.value, explicitNone));
+      return;
+    }
+    const authoredDuration = acting && !json.value
+      ? (getArgByKey(props.sentence, 'transform') ? '' : getArgByKey(props.sentence, 'duration'))
+      : duration.value;
     const submitString = combineSubmitString(
       props.sentence.commandRaw,
       figureFile.value || (explicitNone ? "none" : ""),
@@ -579,7 +615,14 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         {key: "clear", value: clear.value},
         {key: "id", value: id.value},
         {key: "transform", value: json.value},
-        {key: "duration", value: duration.value},
+        {key: "duration", value: authoredDuration},
+        ...(acting && json.value ? [{ key: "keep", value: keepMovement.value }] : []),
+        ...(entering || acting ? [
+          {key: "enter", value: enterAnimation.value},
+          {key: "exit", value: exitAnimation.value},
+          {key: "enterDuration", value: enterDuration.value},
+          {key: "exitDuration", value: exitDuration.value},
+        ] : []),
         ...(animationFlag.value !== "" ? [
           { key: "animationFlag", value: animationFlag.value },
           { key: "eyesOpen", value: eyesOpen.value },
@@ -613,9 +656,60 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
     props.onSubmit(submitString);
   };
 
+  function replaceFile(file: string) {
+    if (figureFile.value !== file) {
+      figureFile.set(file);
+      if (shortcut || editableId) {
+        currentMotion.set('');
+        currentExpression.set('');
+        currentSkin.set('');
+      }
+    }
+  }
+
+  function confirmFileReplacement(file: string, apply: () => void) {
+    if (motionFigureFile && figureFile.value !== file) setFileReplacement({ file, apply });
+    else apply();
+  }
+
+  function selectId(value: string) {
+    idDraft.set(null);
+    if (value === id.value) return;
+    const selected = clearing ? undefined : quick?.figures.get(value);
+    const apply = () => {
+      id.set(value);
+      if (selected && !exiting) {
+        replaceFile(selected.file);
+        figurePosition.set(figurePositions.has(selected.position as FigurePosition) ? selected.position as FigurePosition : '');
+        clear.set(false);
+        filePickerOpen.set(null);
+      }
+      submit();
+    };
+    if (selected && (editableId || (acting && activeFigure?.file !== figureFile.value))) {
+      confirmFileReplacement(selected.file, apply);
+    } else {
+      apply();
+    }
+  }
+
+  function setQuickX(value: string) {
+    xDraft.set(null);
+    const parsed = readQuickTransform(json.value);
+    if (!parsed || (value && !Number.isFinite(Number(value)))) return false;
+    const { transform, position } = parsed;
+    if (value) position.x = Number(value);
+    else delete position.x;
+    if (Object.keys(position).length) transform.position = position;
+    else delete transform.position;
+    json.set(Object.keys(transform).length ? JSON.stringify(transform) : '');
+    return true;
+  }
+
   const openEffectEditor = useGlobalEffectEditor((event) => {
     if (event.action === 'change') {
       json.set(event.value);
+      xDraft.set(null);
       submit();
     } else if (event.action === 'preview') {
       const target = id.value || `fig-${figurePosition.value || 'center'}`;
@@ -638,7 +732,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
     sentence: props.sentence,
     index: props.index,
     targetPath: props.targetPath,
-    tip: t`提示：效果只有在切换到不同立绘或关闭之前的立绘再重新添加时生效。如果你要为现有的立绘设置效果，请使用单独的设置效果命令`,
+    tip: shortcut ? undefined : t`提示：效果只有在切换到不同立绘或关闭之前的立绘再重新添加时生效。如果你要为现有的立绘设置效果，请使用单独的设置效果命令`,
     options: {
       enterAnimation: enterAnimation.value,
       exitAnimation: exitAnimation.value,
@@ -840,9 +934,61 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
     </>;
   };
 
+  const quickId = <CommonOptions title={t`立绘 ID`}>
+    {entering ? <Input
+      aria-label={t`立绘 ID`}
+      value={id.value}
+      onChange={(_, data) => id.set(data.value)}
+      onBlur={submit}
+    /> : <WheelDropdown
+      aria-label={t`立绘 ID`}
+      placeholder={t`选择立绘 ID`}
+      options={new Map(Array.from(quick?.figures.values() ?? [])
+        .filter(figure => !acting || figure.dynamic)
+        .map(figure => [figure.id, figure.id]))}
+      value={id.value}
+      onValueChange={value => { if (value) selectId(value); }}
+    />}
+  </CommonOptions>;
+
+  const continueOption = <CommonOptions key="2" title={t`连续执行`}>
+    <TerreToggle
+      title=""
+      onChange={(newValue) => {
+        isGoNext.set(newValue);
+        submit();
+      }}
+      onText={t`本句执行后执行下一句`}
+      offText={t`本句执行后等待`} isChecked={isGoNext.value}
+    />
+  </CommonOptions>;
+
+  const clearSelection = (field: typeof currentMotion, label: string) => acting && field.value && (
+    <Button appearance="subtle" size="small" icon={<Dismiss16Regular />} aria-label={label} title={label}
+      onClick={() => { field.set(''); submit(); }} />
+  );
+
+  const expandOption = quick && <Button appearance="subtle" onClick={quick.expand}>{t`切换为完整视图`}</Button>;
+
+  if (exiting) return <div className={styles.sentenceEditorContent}>
+    <div className={styles.editItem}>
+      {quickId}
+      {continueOption}
+      {expandOption}
+    </div>
+  </div>;
+
+  const positionOptions = entering ? new Map([...figurePositions, ['custom', t`自定义`]]) : figurePositions;
+  const showCustomPosition = customPosition.value || savedX !== '';
+  const positionTitle = acting ? t`基准站位` : t`立绘位置`;
+  const xTitle = acting
+    ? t`横向偏移（相对${figurePositions.get(figurePosition.value)}）`
+    : t`横向位置（相对${figurePositions.get(figurePosition.value)}）`;
+
   return <div className={styles.sentenceEditorContent}>
     <div className={styles.editItem}>
-      <CommonOptions key="isNoDialog" title={t`清除立绘`}>
+      {shortcut && quickId}
+      {!shortcut && <CommonOptions key="isNoDialog" title={t`清除立绘`}>
         <TerreToggle title="" onChange={(newValue) => {
           if (!newValue) {
             clear.set(false);
@@ -851,21 +997,37 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
             figureFile.set("none");
           submit();
         }} onText={t`清除立绘`} offText={t`显示立绘`} isChecked={clearing} />
-      </CommonOptions>
-      <CommonOptions key="clearFigure" title={t`立绘清除参数`}>
+      </CommonOptions>}
+      {!shortcut && <CommonOptions key="clearFigure" title={t`立绘清除参数`}>
         <TerreToggle title="" onChange={(newValue) => {
           clear.set(newValue);
           submit();
         }} onText={t`使用 clear 参数清除`} offText={t`不使用 clear 参数`} isChecked={clear.value} />
-      </CommonOptions>
-      {!clearing &&
+      </CommonOptions>}
+      {acting && <CommonOptions title={t`切换立绘文件`}>
+        <TerreToggle
+          title=""
+          onText={t`更换文件`}
+          offText={t`沿用当前立绘`}
+          isChecked={changingFile}
+          onChange={(checked) => {
+            if (checked) filePickerOpen.set(true);
+            else if (activeFigure) confirmFileReplacement(activeFigure.file, () => {
+              filePickerOpen.set(false);
+              replaceFile(activeFigure.file);
+              submit();
+            });
+          }}
+        />
+      </CommonOptions>}
+      {(entering || (!clearing && (!acting || changingFile))) &&
         <CommonOptions key="1" title={t`立绘文件`}>
           <div className={styles.filePreviewRow}>
             <AssetPreview basePath="figure" file={figureFile.value} />
             <span>{figureFile.value}</span>
             <GltfFigurePicker value={figureFile.value} enabled={gltfCatalog.enabled} placeholder={t`选择立绘文件`}
               onOpen={()=>{void refreshGltfCatalog();}}
-              onChange={path=>{figureFile.set(path);void refreshGltfCatalog();submit();}} />
+              onChange={path=>{replaceFile(path);void refreshGltfCatalog();submit();}} />
           </div>
           {gltfCatalog.enabled && gltfCatalog.indexing && <div role="status">{gltfCatalog.resources.some(entry => entry.type === 'motion' || entry.type === 'garupa-motion' || entry.type === 'garupa-expression')
             ? '正在补充动作说明，动作与表情列表已可使用。'
@@ -912,6 +1074,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
                 submit();
               }}
             />
+            {clearSelection(currentMotion, t`清空本句动作`)}
             {loadSharedNamed && sharedNamedError && <span role="status">共享素材读取失败，重新打开列表可重试。</span>}
           </CommonOptions>
           {!isSpineJsonFormat && (
@@ -933,6 +1096,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
                   submit();
                 }}
               />}
+              {clearSelection(currentExpression, t`清空本句表情`)}
             </CommonOptions>
           )}
           {isSpineJsonFormat && (
@@ -950,18 +1114,78 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         </>
       )}
 
-      <CommonOptions title={t`立绘位置`} key="3">
+      <CommonOptions title={positionTitle} key="3">
         <WheelDropdown
-          options={figurePositions}
-          value={figurePosition.value}
+          aria-label={positionTitle}
+          options={positionOptions}
+          value={entering && showCustomPosition ? 'custom' : figurePosition.value}
           onValueChange={(newValue) => {
+            if (newValue === 'custom') {
+              customPosition.set(true);
+              return;
+            }
+            customPosition.set(false);
+            if (entering && savedX !== '') setQuickX('');
             figurePosition.set(newValue?.toString() as FigurePosition ?? "");
             submit();
           }}
         />
       </CommonOptions>
-      <CommonOptions title={t`立绘ID（可选）`} key="4">
-        <input value={id.value}
+      {(acting || (entering && showCustomPosition)) && <CommonOptions title={xTitle}>
+        <Input
+          aria-label={xTitle}
+          placeholder={acting ? t`留空为不设置` : undefined}
+          inputMode="decimal"
+          value={xDraft.value ?? savedX}
+          onChange={(_, data) => {
+            if (entering) customPosition.set(true);
+            xDraft.set(data.value);
+          }}
+          onBlur={() => {
+            if (xDraft.value !== null && setQuickX(xDraft.value.trim())) submit();
+          }}
+        />
+      </CommonOptions>}
+      {acting && <CommonOptions title={t`过渡时间（毫秒）`}>
+        <Input
+          aria-label={t`过渡时间（毫秒）`}
+          placeholder={t`留空为不设置`}
+          inputMode="numeric"
+          value={String(duration.value)}
+          onChange={(_, data) => duration.set(data.value)}
+          onBlur={() => {
+            const value = String(duration.value).trim();
+            if (value && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
+              duration.set(getArgByKey(props.sentence, 'duration') as number | string);
+              return;
+            }
+            duration.set(value === '' ? '' : Number(value));
+            if (json.value) submit();
+          }}
+        />
+      </CommonOptions>}
+      {acting && <CommonOptions title={t`跨语句动画`}>
+        <TerreToggle title="" onChange={value => {
+          keepMovement.set(value);
+          if (json.value) submit();
+        }} onText={t`已开启，角色移动可持续到后续台词，不阻止自动播放推进。`}
+          offText={t`已关闭，自动播放会等待移动完成。开启后移动可持续到后续台词。`}
+          isChecked={keepMovement.value} />
+      </CommonOptions>}
+      {!shortcut && <CommonOptions title={t`立绘ID（可选）`} key="4">
+        {editableId ? <Combobox
+          aria-label={t`立绘 ID`}
+          freeform
+          value={idDraft.value ?? id.value}
+          selectedOptions={id.value ? [id.value] : []}
+          onChange={event => idDraft.set(event.target.value)}
+          onBlur={() => { if (idDraft.value !== null) selectId(idDraft.value.trim()); }}
+          onOptionSelect={(_, data) => { if (data.optionValue !== undefined) selectId(data.optionValue); }}
+          placeholder={t`立绘 ID`}
+          style={{ minWidth: 0 }}
+        >
+          {Array.from(quick.figures.keys(), value => <Option key={value} value={value}>{value}</Option>)}
+        </Combobox> : <input value={id.value}
           onChange={(ev) => {
             const newValue = ev.target.value;
             id.set(newValue ?? "");
@@ -970,9 +1194,9 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           className={styles.sayInput}
           placeholder={t`立绘 ID`}
           style={{ width: "100%" }}
-        />
-      </CommonOptions>
-      <CommonOptions key="5" title={t`缓动类型`}>
+        />}
+      </CommonOptions>}
+      {!shortcut && <CommonOptions key="5" title={t`缓动类型`}>
         <WheelDropdown
           options={easeTypeOptions}
           value={ease.value}
@@ -981,20 +1205,20 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
             submit();
           }}
         />
-      </CommonOptions>
+      </CommonOptions>}
       <CommonOptions key="23" title={t`显示效果`}>
         <Button onClick={showEffectEditor}>{t`打开效果编辑器`}</Button>
       </CommonOptions>
-      <IgnoreDefaultOption value={ignoreDefault.value} onChange={(value) => {
+      {!shortcut && <IgnoreDefaultOption value={ignoreDefault.value} onChange={(value) => {
         ignoreDefault.set(value);
         submit();
-      }} />
-      {shouldRenderMoreOptions && (
+      }} />}
+      {shouldRenderMoreOptions && (!shortcut || motionFigureFile) && (
         <CommonOptions key="moreOptions" title={t`更多选项`}>
           <Button onClick={() => {
             panelType.set("moreOptions");
             updateExpand(props.index);
-          }}>{t`编辑更多选项`}</Button>
+          }}>{shortcut && (isLive2DVariant || isGltfFormat) ? t`眨眼、注视等` : t`编辑更多选项`}</Button>
         </CommonOptions>
       )}
       {panelType.value === "moreOptions" && <TerrePanel
@@ -1003,24 +1227,33 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
       >
         {renderMoreOptions()}
       </TerrePanel>}
-      <CommonOptions key="2" title={t`连续执行`}>
-        <TerreToggle
-          title=""
-          onChange={(newValue) => {
-            isGoNext.set(newValue);
-            submit();
-          }}
-          onText={t`本句执行后执行下一句`}
-          offText={t`本句执行后等待`} isChecked={isGoNext.value}
-        />
-      </CommonOptions>
-      {props.extraOptions}
+      {!acting && continueOption}
+      {!shortcut && props.extraOptions}
       <CinematicFilterControl category="figure" targetPath={props.targetPath} value={json.value} onChange={(value) => {
         json.set(value);
         submit();
       }} />
       {extended && !clearing && motionFigureFile && <FigureWalkControl {...props} file={motionFigureFile} />}
+      {extended && shortcut && !clearing && motionFigureFile && id.value && supportsQuickWind && <CommonOptions title={t`风场动效`}>
+        <Button onClick={() => quick?.wind(id.value)}>{t`编辑风场`}</Button>
+      </CommonOptions>}
       {extended && supportsColor && <FigureColorControl {...props} file={motionFigureFile} />}
+      {shortcut && expandOption}
     </div>
+    {fileReplacement && <Dialog open onOpenChange={(_, data) => { if (!data.open) setFileReplacement(null); }}>
+      <DialogSurface>
+        <DialogBody>
+          <DialogTitle>{t`替换本句的立绘文件？`}</DialogTitle>
+          <DialogContent>{t`本句将使用 ${fileReplacement.file}。`}</DialogContent>
+          <DialogActions>
+            <Button onClick={() => setFileReplacement(null)}>{t`取消`}</Button>
+            <Button appearance="primary" onClick={() => {
+              setFileReplacement(null);
+              fileReplacement.apply();
+            }}>{t`替换立绘文件`}</Button>
+          </DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>}
   </div>;
 }

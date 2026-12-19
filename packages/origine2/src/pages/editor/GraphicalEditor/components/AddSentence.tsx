@@ -1,6 +1,7 @@
 import { sentenceEditorConfig } from "../SentenceEditor";
 import { useValue } from "../../../../hooks/useValue";
 import { Button, Dialog, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger } from "@fluentui/react-components";
+import type { figureShortcuts } from '../utils/quickFigureContext';
 import { Add } from "@icon-park/react";
 import stylesAs from "./addSentence.module.scss";
 import stylesGe from '../graphicalEditor.module.scss';
@@ -20,6 +21,7 @@ interface IAddSentenceButtonProps {
 }
 
 interface IAddSentenceDialogProps {
+  figureShortcuts?: ReturnType<typeof figureShortcuts>;
   open: boolean;
   titleText: string;
   onChoose: (newSentence: string) => void;
@@ -42,24 +44,23 @@ export function AddSentenceButton(props: IAddSentenceButtonProps) {
 export function AddSentenceDialog(props: IAddSentenceDialogProps) {
   const extended = useExtendedStageFeatures();
   const DismissIcon = bundleIcon(Dismiss24Filled, Dismiss24Regular);
-  const addSentenceButtons = sentenceEditorConfig.filter(e => e.type !== commandType.comment && isAvailableStageCommand(e.type, extended)).map(sentenceConfig => {
-    return <div className={stylesAs.sentenceTypeButton} key={sentenceConfig.type} onClick={() => {
-      props.onChoose(sentenceConfig.initialText());
+  const entries = sentenceEditorConfig
+    .filter(item => item.type !== commandType.comment && isAvailableStageCommand(item.type, extended))
+    .flatMap(item => item.type === commandType.changeFigure ? [item, ...(props.figureShortcuts ?? [])] : [item]);
+
+  const addSentenceButtons = entries.map(item => (
+    <button type="button" className={stylesAs.sentenceTypeButton} key={item.type} onClick={() => {
+      if ('onClick' in item) return item.onClick();
+      props.onChoose(item.initialText());
       props.onOpenChange(false);
     }}>
-      <div style={{padding:'1px 0 0 0'}}>
-        {sentenceConfig.icon}
-      </div>
-      <div className={stylesAs.buttonDesc}>
-        <div className={stylesAs.title}>
-          {sentenceConfig.title()}
-        </div>
-        <div className={stylesAs.text}>
-          {sentenceConfig.descText()}
-        </div>
-      </div>
-    </div>;
-  });
+      <span style={{ paddingTop: 1 }}>{item.icon}</span>
+      <span className={stylesAs.buttonDesc}>
+        <span className={stylesAs.title}>{item.title()}</span>
+        <span className={stylesAs.text}>{item.descText()}</span>
+      </span>
+    </button>
+  ));
 
   return <Dialog
     open={props.open}

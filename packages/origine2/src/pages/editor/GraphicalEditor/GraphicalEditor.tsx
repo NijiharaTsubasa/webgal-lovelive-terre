@@ -1,5 +1,10 @@
 import type { LocatePlayingSentence } from '@/utils/eventBus';
 import { flushSync } from "react-dom";
+import { QuickFigureContext, figureShortcuts, quickTitles, type QuickEntry, type QuickMode } from './utils/quickFigureContext';
+import { groupFigures, newFigureText, writeAction, type FigureCard } from './utils/quickFigure';
+import { defaultWindConfig, sceneMotionSentence } from './utils/sceneMotionEditor';
+import SetSceneMotion from './SentenceEditor/SetSceneMotion';
+import { useBeifengEngine } from '@/utils/projectEngine';
 import { parseScene } from "./parser";
 import axios from "axios";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -39,9 +44,12 @@ interface SentenceItem {
   id: string;
   content: string;
   show: boolean;
+  mode?: QuickMode;
 }
 
 interface SentenceRowProps {
+  card?: FigureCard;
+  onExpand: (index: number) => void;
   sentence: ISentence;
   sentenceItem: SentenceItem;
   /** 语句在图形编辑器中的序号；一条多行语句只占一行，因此它不等于文件行号 */
@@ -58,7 +66,7 @@ interface SentenceRowProps {
   onSync: (index: number) => void;
   onToggleShow: (index: number) => void;
   onUpdate: (newContent: string, updateIndex: number, forcePreview?: boolean) => void;
-  onInsertAfter: (newContent: string, index: number) => Promise<void>;
+  onInsertAfter: (newContent: string, index: number, syncPreview?: boolean) => Promise<void>;
 }
 
 /** 找到覆盖指定文件行（0-based）的语句 */
@@ -147,10 +155,27 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
    * 图形编辑器展示的语句列表。多行语句的续行在解析结果里只是补齐行数的占位，
    * 不单独成行；它们所占的行由所属语句的 startLine / endLine 描述。
    */
-  const sentences = useMemo(
+  const source = useMemo(
     () => parsedScene.sentenceList.filter(sentence => !sentence.isLineBreakHolder),
     [parsedScene]
   );
+
+  const beifeng = useBeifengEngine();
+  const extended = useExtendedStageFeatures();
+  const grouped = useMemo(() => beifeng ? null : groupFigures(source, sentenceData, extended),
+    [beifeng, source, sentenceData, extended]);
+  const sentences = grouped?.rows ?? source;
+
+  const expandFigure = useCallback((index: number) => {
+    const sentence = sentences[index];
+    const card = grouped?.cards.get(sentence.startLine);
+    if (!card) return;
+    const lines = [...sentenceDataRef.current];
+    for (const row of [card.original, card.movement]) {
+      if (row) lines[row.startLine] = { ...lines[row.startLine], mode: 'full', show: true };
+    }
+    updateSentenceData(lines);
+  }, [grouped, sentences, updateSentenceData]);
 
   /**
    * 预处理后的行：多行语句的内容全部折叠到它的首行。
@@ -206,11 +231,18 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
   const updateSentenceByIndex = useCallback((newContent: string, updateIndex: number, forcePreview = false) => {
     const target = sentences[updateIndex];
     if (!target) return;
+    const card = grouped?.cards.get(target.startLine);
+    if (card?.mode === 'action') {
+      const edited = parseScene(newContent).sentenceList[0];
+      const raw = (row: ISentence) => mergeToString(sentenceDataRef.current
+        .slice(row.startLine, row.endLine + 1).map(item => item.content));
+      newContent = writeAction(card, target, edited, raw);
+    }
     const newLines = rewriteLines(target, splitToArray(newContent));
     const newSentences = replaceLineRange(sentenceDataRef.current, target, newLines);
     updateSentenceData(newSentences);
     submitScene(newSentences, target.startLine, target.startLine + newLines.length - 1, true, forcePreview);
-  }, [rewriteLines, sentences, submitScene, updateSentenceData]);
+  }, [grouped, rewriteLines, sentences, submitScene, updateSentenceData]);
 
   // 判断是否为空 (识别含唯一空行的文件)
   function isEmpty(lines: SentenceItem[]): boolean {
@@ -218,8 +250,10 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
   }
 
   /** insertLine 是插入位置的文件行号（0-based） */
-  const addOneSentence = useCallback((newContent: string, insertLine: number, syncPreview = true) => {
+  const addOneSentence = useCallback((newContent: string, insertLine: number, syncPreview = true, mode?: QuickMode) => {
     const newLines = splitToArray(newContent).map(generateSentenceItem);
+    // A deliberate insertion from the full editor stays there while the user fills in its ID.
+    if (mode || /^(changeFigure|setTransform):/.test(newContent)) newLines[0].mode = mode ?? 'full';
     const lines = sentenceDataRef.current;
     // 整个文件只有一个空行时，新语句直接顶替这一行，而不是插在它前面
     const shouldReplaceEmptyLine = isEmpty(lines);
@@ -231,10 +265,10 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
     return submitScene(newSentences, startLine, startLine + newLines.length - 1, syncPreview);
   }, [generateSentenceItem, submitScene, updateSentenceData]);
 
-  const insertAfterSentence = useCallback(async (newContent: string, index: number) => {
+  const insertAfterSentence = useCallback(async (newContent: string, index: number, syncPreview = false) => {
     const target = sentences[index];
     if (!target) throw new Error(t`当前语句已不存在`);
-    await addOneSentence(newContent, target.endLine + 1, false);
+    await addOneSentence(newContent, target.endLine + 1, syncPreview);
   }, [addOneSentence, sentences]);
 
   const deleteOneSentence = useCallback((index: number) => {
@@ -330,6 +364,28 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
     };
   }, [syncCurrentLine]);
 
+  const addQuick = useCallback((mode: QuickEntry, line: number) => {
+    const figures = grouped?.atLine(line);
+    if (!figures) {
+      window.alert('此处的在场角色取决于剧情分支，请使用「切换立绘」。');
+      return;
+    }
+    const text = newFigureText(mode, figures, t`选择立绘文件`);
+    if (!text) {
+      window.alert(mode === 'exit' ? '此处还没有带 ID 的在场角色。' : '此处还没有带 ID 的 Live2D 或 3D 角色。');
+      return;
+    }
+    setAddSentenceDialog(null);
+    void addOneSentence(text, line, true, mode);
+  }, [addOneSentence, grouped]);
+
+  useEffect(() => {
+    if (beifeng) return;
+    const append = (mode: QuickEntry) => addQuick(mode, sentenceDataRef.current.length);
+    eventBus.on('editor:add-quick-figure', append);
+    return () => { eventBus.off('editor:add-quick-figure', append); };
+  }, [addQuick, beifeng]);
+
   const addNewSentenceAttach = useCallback((sentence: string) => {
     addOneSentence(sentence, sentenceDataRef.current.length);
   }, [addOneSentence]);
@@ -421,6 +477,8 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
     if (!sentence || !sentenceItem) return null;
     return {
       sentence,
+      card: grouped?.cards.get(sentence.startLine),
+      onExpand: expandFigure,
       sentenceItem,
       index: i,
       startLine: sentence.startLine,
@@ -490,6 +548,7 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
     <AddSentenceDialog
       open={!!addSentenceDialog}
       titleText={addSentenceDialog?.titleText ?? ""}
+      figureShortcuts={!beifeng && addSentenceDialog ? figureShortcuts(mode => addQuick(mode, addSentenceDialog.insertLine)) : undefined}
       onChoose={handleChooseSentence}
       onOpenChange={(open) => !open && setAddSentenceDialog(null)}
     />
@@ -505,10 +564,21 @@ const SentenceRowContent = (props: SentenceRowContentProps) => {
   // index 只作为面板展开状态的标识，展示给用户的是语句首行在文件中的行号
   const index = i + 1;
   const lineNumber = startLine + 1;
-  const sentenceConfig = isAvailableStageCommand(sentence.command, extended)
+  const baseConfig = isAvailableStageCommand(sentence.command, extended)
     ? sentenceEditorConfig.find((entry) => entry.type === sentence.command) ?? sentenceEditorDefault
     : sentenceEditorDefault;
+
+  const [wind, setWind] = useState<ISentence | null>(null);
+  const card = props.card;
+  const mode = card?.mode ?? 'full';
+  // Keep the usual title() call site for WebVideo+'s graphical timeline labels.
+  const sentenceConfig = mode === 'full' ? baseConfig : { ...baseConfig, title: () => quickTitles[mode] };
   const SentenceEditor = sentenceConfig.component;
+  const openWind = (id: string) => {
+    const text = sceneMotionSentence('setWind', { ...defaultWindConfig, target:id }, true);
+    const line = sentence.endLine + 1;
+    setWind({ ...parseScene(text).sentenceList[0], startLine:line, endLine:line });
+  };
   const argOption = sentenceConfig !== sentenceEditorDefault && sentence.command !== commandType.comment && <SentenceArgOption
     sentence={sentence}
     rawSentence={props.foldedSentence}
@@ -574,10 +644,19 @@ const SentenceRowContent = (props: SentenceRowContentProps) => {
           </div>
         </div>
         {sentenceItem.show && <div className={styles.sentenceEditBody}>
-          <SentenceEditor sentence={sentence} rawSentence={props.foldedSentence} index={index} onSubmit={(newSentence, forcePreview) => {
+          <QuickFigureContext.Provider value={card ? {
+            mode, figures:card.figures, expand:() => props.onExpand(i), wind:openWind,
+          } : null}>
+          <SentenceEditor key={mode === 'action' ? JSON.stringify([mode, getArgByKey(sentence, 'id'), sentence.content]) : mode} sentence={sentence} rawSentence={props.foldedSentence} index={index} onSubmit={(newSentence, forcePreview) => {
             props.onUpdate(newSentence, i, forcePreview);
           }} onInsertAfter={(newSentence) => props.onInsertAfter(newSentence, i)}
             targetPath={targetPath} sceneLabels={sceneLabels} extraOptions={argOption} />
+          </QuickFigureContext.Provider>
+          {wind && <SetSceneMotion sentence={wind} index={index} targetPath={targetPath}
+            onDismiss={() => setWind(null)} onSubmit={text => {
+              setWind(null);
+              void props.onInsertAfter(text, i, true);
+            }} />}
         </div>}
       </div>
     </div>
@@ -589,6 +668,7 @@ const SentenceRow = memo((props: SentenceRowProps) => {
     {(provided) => <SentenceRowContent provided={provided} {...props} />}
   </Draggable>;
 }, (prev, next) => (
+  prev.card === next.card &&
   prev.sentence === next.sentence &&
   prev.sentenceItem === next.sentenceItem &&
   prev.index === next.index &&

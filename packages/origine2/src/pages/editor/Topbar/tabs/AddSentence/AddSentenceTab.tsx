@@ -7,7 +7,8 @@ import {eventBus} from "@/utils/eventBus";
 import {t} from "@lingui/macro";
 import {commandType} from "webgal-parser/src/interface/sceneInterface";
 import { cameraCommandType, handheldCommandType, lightingCommandType, windCommandType } from '@/webgalscript/commands';
-import { useExtendedStageFeatures } from '@/utils/projectEngine';
+import { figureShortcuts } from '../../../GraphicalEditor/utils/quickFigureContext';
+import { useBeifengEngine, useExtendedStageFeatures } from '@/utils/projectEngine';
 
 function addSentenceText(text: string) {
   eventBus.emit('editor:topbar-add-sentence', { sentence: text });
@@ -28,6 +29,8 @@ function convertSentenceToNode(sentence: ISentenceEditorConfig) {
 }
 
 export function AddSentenceTab() {
+  const quick = !useBeifengEngine();
+  const shortcuts = quick ? figureShortcuts(mode => eventBus.emit('editor:add-quick-figure', mode)) : [];
   const extended = useExtendedStageFeatures();
 
   const btsCommon1 = pickSentenceType([commandType.say, commandType.changeBg, commandType.changeFigure]);
@@ -52,6 +55,10 @@ export function AddSentenceTab() {
       <div>
         {btsCommon2}
       </div>
+      {quick && <div>{shortcuts.map(item =>
+        <IconWithTextItemSmall key={item.type} icon={cloneElement(item.icon, { size: 18 })}
+          text={item.title()} onClick={item.onClick} />
+      )}</div>}
     </TabItem>
     <TabItem title={t`舞台对象控制`}>
       <div>

@@ -316,7 +316,7 @@ export default function Say(props: ISentenceEditorProps) {
           />
         </CommonOptions>
         {figurePosition.value === 'id' && (
-          <CommonOptions title={extended ? `${t`立绘插图的ID`} · 齐说用 +` : t`立绘插图的ID`}>
+          <CommonOptions title={extended ? t`关联立绘ID·多人说话使用+分隔` : t`关联立绘ID`}>
             <input
               title={extended ? "多个立绘 ID 用 + 连接，例如 A+B" : undefined}
               value={figureId.value}

@@ -17,12 +17,6 @@ msgstr ""
 msgid ";注释"
 msgstr ";注释"
 
-msgid "{0} 段 · {1} 秒"
-msgstr "{0} 段 · {1} 秒"
-
-msgid "{0}滑块"
-msgstr "{0}滑块"
-
 msgid "*设置拾色器后，点击此按钮以保存更改"
 msgstr "*设置拾色器后，点击此按钮以保存更改"
 
@@ -214,9 +208,6 @@ msgstr "X轴缩放（%）"
 
 msgid "Y 缩放（倍）"
 msgstr "Y 缩放（倍）"
-
-msgid "Y（px）"
-msgstr "Y（px）"
 
 msgid "Y轴位移"
 msgstr "Y轴位移"
@@ -518,6 +509,12 @@ msgstr "关于"
 msgid "关联立绘"
 msgstr "关联立绘"
 
+msgid "关联立绘ID"
+msgstr "关联立绘ID"
+
+msgid "关联立绘ID·多人说话使用+分隔"
+msgstr "关联立绘ID·多人说话使用+分隔"
+
 msgid "关闭"
 msgstr "关闭"
 
@@ -578,6 +575,9 @@ msgstr "分支选择"
 msgid "分类（仅作标注）"
 msgstr "分类（仅作标注）"
 
+msgid "切换为完整视图"
+msgstr "切换为完整视图"
+
 msgid "切换到另一个场景文件，并清除当前场景"
 msgstr "切换到另一个场景文件，并清除当前场景"
 
@@ -592,6 +592,9 @@ msgstr "切换界面语言"
 
 msgid "切换立绘"
 msgstr "切换立绘"
+
+msgid "切换立绘文件"
+msgstr "切换立绘文件"
 
 msgid "切换立绘类型"
 msgstr "切换立绘类型"
@@ -926,6 +929,9 @@ msgstr "场景文件"
 msgid "场景返回"
 msgstr "场景返回"
 
+msgid "基准站位"
+msgstr "基准站位"
+
 msgid "填写参数值"
 msgstr "填写参数值"
 
@@ -985,9 +991,6 @@ msgstr "字重"
 
 msgid "存档变量"
 msgstr "存档变量"
-
-msgid "完整构图预览：{0} 个对象；切换选择保留其他对象的调整"
-msgstr "完整构图预览：{0} 个对象；切换选择保留其他对象的调整"
 
 msgid "定位到当前句子"
 msgstr "定位到当前句子"
@@ -1157,6 +1160,9 @@ msgstr "左对齐"
 msgid "已保存到当前工程"
 msgstr "已保存到当前工程"
 
+msgid "已关闭，自动播放会等待移动完成。开启后移动可持续到后续台词。"
+msgstr "已关闭，自动播放会等待移动完成。开启后移动可持续到后续台词。"
+
 msgid "已创建"
 msgstr "已创建"
 
@@ -1168,6 +1174,9 @@ msgstr "已启用，删除操作会移动到回收站"
 
 msgid "已存在文件或文件夹 {0}，请输入其他名称"
 msgstr "已存在文件或文件夹 {0}，请输入其他名称"
+
+msgid "已开启，角色移动可持续到后续台词，不阻止自动播放推进。"
+msgstr "已开启，角色移动可持续到后续台词，不阻止自动播放推进。"
 
 msgid "已快进行数"
 msgstr "已快进行数"
@@ -1247,9 +1256,6 @@ msgstr "当前场景没有可选标签"
 msgid "当前处于 portable 模式，实际数据目录由安装目录下的 data 文件夹决定。"
 msgstr "当前处于 portable 模式，实际数据目录由安装目录下的 data 文件夹决定。"
 
-msgid "当前指定 · {0}"
-msgstr "当前指定 · {0}"
-
 msgid "当前效果参数无法解析，请先修正"
 msgstr "当前效果参数无法解析，请先修正"
 
@@ -1267,9 +1273,6 @@ msgstr "当前状态"
 
 msgid "当前环境不支持系统文件夹选择器，请手动输入路径。"
 msgstr "当前环境不支持系统文件夹选择器，请手动输入路径。"
-
-msgid "当前编辑：{editingLabel}"
-msgstr "当前编辑：{editingLabel}"
 
 msgid "当前语句已不存在"
 msgstr "当前语句已不存在"
@@ -1508,9 +1511,6 @@ msgstr "整个画面一起调整"
 msgid "整个舞台（可选）"
 msgstr "整个舞台（可选）"
 
-msgid "整体取景中心 {0}% / {1}%"
-msgstr "整体取景中心 {0}% / {1}%"
-
 msgid "整体对准人物取景"
 msgstr "整体对准人物取景"
 
@@ -1718,6 +1718,9 @@ msgstr "更多选项"
 msgid "更多配置"
 msgstr "更多配置"
 
+msgid "更换文件"
+msgstr "更换文件"
+
 msgid "更新预设"
 msgstr "更新预设"
 
@@ -1726,6 +1729,12 @@ msgstr "替换 UI 样式标签"
 
 msgid "替换同目标动画"
 msgstr "替换同目标动画"
+
+msgid "替换本句的立绘文件？"
+msgstr "替换本句的立绘文件？"
+
+msgid "替换立绘文件"
+msgstr "替换立绘文件"
 
 msgid "未指定"
 msgstr "未指定"
@@ -1741,6 +1750,9 @@ msgstr "未选择跳转目标"
 
 msgid "本句前插入句子"
 msgstr "本句前插入句子"
+
+msgid "本句将使用 {0}。"
+msgstr "本句将使用 {0}。"
 
 msgid "本句执行后执行下一句"
 msgstr "本句执行后执行下一句"
@@ -1865,6 +1877,12 @@ msgstr "模板目录"
 msgid "模糊"
 msgstr "模糊"
 
+msgid "横向位置（相对{0}）"
+msgstr "横向位置（相对{0}）"
+
+msgid "横向偏移（相对{0}）"
+msgstr "横向偏移（相对{0}）"
+
 msgid "櫻花"
 msgstr "櫻花"
 
@@ -1882,9 +1900,6 @@ msgstr "正在加载模板配置"
 
 msgid "正在读取用户数据设置"
 msgstr "正在读取用户数据设置"
-
-msgid "正在载入运镜前画面…"
-msgstr "正在载入运镜前画面…"
 
 msgid "正在预览局部景深，无需选择运镜对象"
 msgstr "正在预览局部景深，无需选择运镜对象"
@@ -1906,6 +1921,9 @@ msgstr "每个流程图只能有一个根节点"
 
 msgid "永不换行"
 msgstr "永不换行"
+
+msgid "沿用当前立绘"
+msgstr "沿用当前立绘"
 
 msgid "法语"
 msgstr "法语"
@@ -2000,6 +2018,12 @@ msgstr "清理用时（毫秒）"
 msgid "清理运镜状态"
 msgstr "清理运镜状态"
 
+msgid "清空本句动作"
+msgstr "清空本句动作"
+
+msgid "清空本句表情"
+msgstr "清空本句表情"
+
 msgid "清除当前舞台的特殊效果"
 msgstr "清除当前舞台的特殊效果"
 
@@ -2047,12 +2071,6 @@ msgstr "游戏识别码"
 
 msgid "游戏配置"
 msgstr "游戏配置"
-
-msgid "游戏预览尚未连接。打开游戏预览后，重新载入画面。"
-msgstr "游戏预览尚未连接。打开游戏预览后，重新载入画面。"
-
-msgid "游戏预览画布尚未就绪。"
-msgstr "游戏预览画布尚未就绪。"
 
 msgid "源代码"
 msgstr "源代码"
@@ -2120,6 +2138,9 @@ msgstr "画面坐标"
 msgid "留在本句执行运镜"
 msgstr "留在本句执行运镜"
 
+msgid "留空为不设置"
+msgstr "留空为不设置"
+
 msgid "留空使用默认值"
 msgstr "留空使用默认值"
 
@@ -2152,6 +2173,9 @@ msgstr "相对"
 
 msgid "眨眼"
 msgstr "眨眼"
+
+msgid "眨眼、注视等"
+msgstr "眨眼、注视等"
 
 msgid "眨眼间隔(毫秒)"
 msgstr "眨眼间隔(毫秒)"
@@ -2198,9 +2222,6 @@ msgstr "禁止跳过视频"
 msgid "禁用"
 msgstr "禁用"
 
-msgid "秒"
-msgstr "秒"
-
 msgid "移动到回收站失败"
 msgstr "移动到回收站失败"
 
@@ -2225,9 +2246,6 @@ msgstr "立绘ID（可选）"
 msgid "立绘位置"
 msgstr "立绘位置"
 
-msgid "立绘插图的ID"
-msgstr "立绘插图的ID"
-
 msgid "立绘文件"
 msgstr "立绘文件"
 
@@ -2236,9 +2254,6 @@ msgstr "立绘清除参数"
 
 msgid "立绘虚化"
 msgstr "立绘虚化"
-
-msgid "第 {0} 段 · {editingLabel}"
-msgstr "第 {0} 段 · {editingLabel}"
 
 msgid "等待"
 msgstr "等待"
@@ -2251,9 +2266,6 @@ msgstr "等待时间（单位为毫秒）"
 
 msgid "等效立绘参数"
 msgstr "等效立绘参数"
-
-msgid "等效立绘参数 · 第 {0} 段终点"
-msgstr "等效立绘参数 · 第 {0} 段终点"
 
 msgid "等比缩放（%）"
 msgstr "等比缩放（%）"
@@ -2339,9 +2351,6 @@ msgstr "缓慢推近"
 msgid "编辑图标"
 msgstr "编辑图标"
 
-msgid "编辑对象 {name}"
-msgstr "编辑对象 {name}"
-
 msgid "编辑更多选项"
 msgstr "编辑更多选项"
 
@@ -2362,6 +2371,9 @@ msgstr "编辑运镜"
 
 msgid "编辑项目预设"
 msgstr "编辑项目预设"
+
+msgid "编辑风场"
+msgstr "编辑风场"
 
 msgid "繁体中文"
 msgstr "繁体中文"
@@ -2527,9 +2539,6 @@ msgstr "要删除属性{0}吗？"
 
 msgid "覆盖"
 msgstr "覆盖"
-
-msgid "观察倍率 {0}%"
-msgstr "观察倍率 {0}%"
 
 msgid "观察倍率滑块"
 msgstr "观察倍率滑块"
@@ -2741,9 +2750,6 @@ msgstr "载入中…"
 msgid "载入运镜前画面"
 msgstr "载入运镜前画面"
 
-msgid "载入运镜前画面超时，请确认游戏预览已打开后重试。"
-msgstr "载入运镜前画面超时，请确认游戏预览已打开后重试。"
-
 msgid "输入 label 名称"
 msgstr "输入 label 名称"
 
@@ -2768,6 +2774,9 @@ msgstr "迁移到此目录"
 msgid "过渡时间（单位为毫秒）"
 msgstr "过渡时间（单位为毫秒）"
 
+msgid "过渡时间（毫秒）"
+msgstr "过渡时间（毫秒）"
+
 msgid "过滤文件"
 msgstr "过滤文件"
 
@@ -2789,20 +2798,8 @@ msgstr "运镜完成后自动进入下一句"
 msgid "运镜游戏预览"
 msgstr "运镜游戏预览"
 
-msgid "运镜第 {0} 段"
-msgstr "运镜第 {0} 段"
-
 msgid "运镜设置"
 msgstr "运镜设置"
-
-msgid "运镜路径"
-msgstr "运镜路径"
-
-msgid "运镜配置无效：{0}"
-msgstr "运镜配置无效：{0}"
-
-msgid "运镜预览"
-msgstr "运镜预览"
 
 msgid "运镜预览时间"
 msgstr "运镜预览时间"
@@ -2884,6 +2881,9 @@ msgstr "选择目录"
 
 msgid "选择视频文件"
 msgstr "选择视频文件"
+
+msgid "选择立绘 ID"
+msgstr "选择立绘 ID"
 
 msgid "选择立绘文件"
 msgstr "选择立绘文件"
@@ -3109,6 +3109,9 @@ msgstr "颜色"
 
 msgid "颜色调整"
 msgstr "颜色调整"
+
+msgid "风场动效"
+msgstr "风场动效"
 
 msgid "饱和度"
 msgstr "饱和度"

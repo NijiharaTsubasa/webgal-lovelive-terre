@@ -33,6 +33,16 @@
   transition: all 0.33s;
 }
 
+button.sentenceTypeButton {
+  font: inherit;
+  color: inherit;
+  text-align: start;
+
+  .title, .text {
+    display: block;
+  }
+}
+
 .sentenceTypeButton:hover {
   border: var(--border-primary-sm);
   background: var(--bg-button);
