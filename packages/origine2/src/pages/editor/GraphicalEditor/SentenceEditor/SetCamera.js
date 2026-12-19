@@ -20,8 +20,8 @@ import { getArgByKey } from '../utils/getArgByKey';
 import { EditorPreviewClient, normalizeSceneName } from '@/utils/editorPreviewClient';
 import { eventBus } from '@/utils/eventBus';
 import './setCamera.css';
-function WebVideoFormatFigureReference(value, nameOnly = false) {
-  const reference = WebVideoSharedReferenceParts(value);
+function formatCameraFigureReference(value, nameOnly = false) {
+  const reference = parseCameraSharedReference(value);
   if (!reference) return value;
   const { source, parts } = reference,
     name = parts.at(-1),
@@ -35,7 +35,7 @@ function WebVideoFormatFigureReference(value, nameOnly = false) {
         source.slice(-4) +
         (parents.length ? ' / ' + parents.join(' / ') : '');
 }
-function WebVideoSharedReferenceParts(value) {
+function parseCameraSharedReference(value) {
   if (typeof value !== 'string') return;
   try {
     let source, path;
@@ -726,7 +726,7 @@ function CameraCard(props) {
                 : 'fig-' + position;
           if (!s.content || s.content === 'none' || getArgByKey(s, 'clear') === true) found.delete(key);
           else {
-            const label = WebVideoFormatFigureReference(s.content, true);
+            const label = formatCameraFigureReference(s.content, true);
             found.set(key, { id: key, name: label === s.content ? s.content.split('/')[0] || s.content : label });
           }
         }
