@@ -50,11 +50,9 @@ import styles from "./sentenceEditor.module.scss";
 import GetUserInput from "@/pages/editor/GraphicalEditor/SentenceEditor/GetUserInput";
 import CallSteam from "@/pages/editor/GraphicalEditor/SentenceEditor/CallSteam";
 import SetTempAnimation from "@/pages/editor/GraphicalEditor/SentenceEditor/SetTempAnimation";
-import SetCamera from './SetCamera';
-import SetLighting from './SetLighting';
+import SetCamera, { initialCameraSentence } from './SetCamera';
+import SetLighting, { initialLightingSentence } from './SetLighting';
 import SetSceneMotion from './SetSceneMotion';
-import { defaultCameraConfig } from '../utils/cameraEditor';
-import { defaultLightingConfig, lightingSentence } from '../utils/lightingEditor';
 import { defaultHandheldConfig, defaultWindConfig, sceneMotionSentence } from '../utils/sceneMotionEditor';
 import { cameraCommandType, handheldCommandType, lightingCommandType, windCommandType } from '@/webgalscript/commands';
 import Wait from "@/pages/editor/GraphicalEditor/SentenceEditor/Wait";
@@ -118,7 +116,7 @@ export const sentenceEditorConfig: ISentenceEditorConfig[] = [
   {
     type: cameraCommandType,
     title: () => t`便捷运镜`,
-    initialText: () => `setCamera:${JSON.stringify(defaultCameraConfig)} -continue;`,
+    initialText: initialCameraSentence,
     component: SetCamera,
     icon: <VideoTwo theme="multi-color" className={styles.iconSvg} size="24"/>,
     descText: () => t`背景与选定立绘联动推拉、平移和角色取景，支持多段路径与一键恢复构图`,
@@ -126,7 +124,7 @@ export const sentenceEditorConfig: ISentenceEditorConfig[] = [
   {
     type: lightingCommandType,
     title: () => t`灯光`,
-    initialText: () => lightingSentence(defaultLightingConfig, { args: [{ key: 'next', value: true }], inlineComment: '' }),
+    initialText: initialLightingSentence,
     component: SetLighting,
     icon: <SunOne className={styles.iconSvg} theme="multi-color" size="24" />,
     descText: () => t`逐灯选择交互对象，独立设置淡入、淡出与动态投影`,

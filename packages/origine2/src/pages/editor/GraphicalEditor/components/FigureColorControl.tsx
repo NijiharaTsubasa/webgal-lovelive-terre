@@ -46,7 +46,7 @@ export function FigureColorControl({
                 appearance={active.mode === mode ? 'primary' : 'subtle'} onClick={() => change({ mode })}>{label}</Button>)}
             </div>
           </section>
-          <SceneMotionRange label="过渡时间" unit="毫秒" min={0} max={5000} inputMax={50000} step={1}
+          <SceneMotionRange label="过渡时间" unit="毫秒" min={0} max={5000} inputMax={50000} emptyValue={0} step={1}
             value={draft.colorDuration} onChange={colorDuration => setDraft(current => current && { ...current, colorDuration })} />
           <div className={styles.swatches} role="group" aria-label="预设色">
             {swatches.map(color => <button key={color} type="button" title={color} aria-label={color}

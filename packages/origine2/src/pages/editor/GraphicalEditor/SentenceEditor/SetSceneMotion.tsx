@@ -32,7 +32,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
     try { return readSceneMotionConfig(kind, sentence.content); }
     catch { return undefined; }
   }, [kind, sentence.content]);
-  const savedConfig = saved?.config ?? defaults;
+  const savedConfig = saved ?? defaults;
 
   useEffect(() => {
     if (!open) return;
@@ -79,7 +79,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
     });
   };
   const save = (config: SceneMotionConfig, goNext: boolean) => {
-    onSubmit(sceneMotionSentence(kind, config, goNext, sentence, saved?.fields), true);
+    onSubmit(sceneMotionSentence(kind, config, goNext, sentence), true);
   };
   const presetConfig = (overrides: Partial<SceneMotionConfig>, base: SceneMotionConfig) => {
     if ('target' in base) return { ...defaultWindConfig, ...overrides, target: base.target, direction: base.direction };
@@ -143,6 +143,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
             {range('cloth', wind.cloth, '衣物', 0, 100)}
             {range('accessory', wind.accessory, '饰带与配件', 0, 100)}
             {range('flat', wind.flat, '平面图片轻摆', 0, 100)}
+            <small>头发、衣物和配件分别控制模型可活动的部位。扩展数值会继续放大发梢或衣摆的位移。</small>
             <label className={styles.windTarget}>
               受风立绘 ID
               <input value={wind.target} placeholder="留空表示全部，多个 ID 用逗号分隔"

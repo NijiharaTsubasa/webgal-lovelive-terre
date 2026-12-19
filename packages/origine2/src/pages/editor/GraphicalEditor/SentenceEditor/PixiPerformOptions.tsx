@@ -4,7 +4,7 @@ import useEditorStore from '@/store/useEditorStore';
 import { combineSubmitString } from '@/utils/combineSubmitString';
 import CommonOptions from '../components/CommonOption';
 import type { ISentenceEditorProps } from './index';
-import cameraStyles from './setCamera.module.scss';
+import './setCamera.css';
 import styles from './sentenceEditor.module.scss';
 
 const nativePresets = ['snow', 'heavySnow', 'rain', 'cherryBlossoms'];
@@ -63,19 +63,28 @@ function NumberField({ label, value, min, max, sliderMin = min, sliderMax = max,
   label: string; value: number; min: number; max: number;
   sliderMin?: number; sliderMax?: number; step?: number; onChange(value: number): void;
 }) {
-  const [text, setText] = useState<string>();
-  return <div className={cameraStyles.field}>
+  const format = (number: number) => String(Number(Number(number).toFixed(3)));
+  const [text, setText] = useState(() => format(value));
+  const editing = useRef(false);
+  useEffect(() => {
+    if (!editing.current) setText(format(value));
+  }, [value]);
+  return <div className="hcm-field">
     <span>{label}</span>
-    <div className={cameraStyles.numberSlider}>
+    <div className="hcm-number-slider">
       <input type="range" aria-label={`${label}滑块`} min={sliderMin} max={sliderMax} step={step}
         value={Math.min(sliderMax, Math.max(sliderMin, value))}
         onChange={event => onChange(Number(event.target.value))} />
-      <input type="number" aria-label={label} min={min} max={max} step={step}
-        value={text ?? String(Number(value.toFixed(3)))} onChange={event => setText(event.target.value)}
+      <input type="number" aria-label={label} min={min} max={max} step={step} title={`${min}～${max}`}
+        value={text} onFocus={() => { editing.current = true; }} onChange={event => setText(event.target.value)}
         onBlur={() => {
+          editing.current = false;
           const number = Number(text);
-          if (text?.trim() && Number.isFinite(number)) onChange(Math.min(max, Math.max(min, number)));
-          setText(undefined);
+          if (text.trim() && Number.isFinite(number)) {
+            const clamped = Math.min(max, Math.max(min, number));
+            onChange(clamped);
+            setText(String(clamped));
+          } else setText(String(value));
         }}
         onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
     </div>
@@ -90,7 +99,6 @@ export default function PixiPerformOptions({ id, label, sentence, onSubmit }: Pi
   const defaults = presetDefaults(id);
   const [values, setValues] = useState(defaults);
   const [open, setOpen] = useState(false);
-  const [previewUnavailable, setPreviewUnavailable] = useState(false);
   const preview = useRef<EffectPreview>();
 
   useEffect(() => () => {
@@ -103,7 +111,6 @@ export default function PixiPerformOptions({ id, label, sentence, onSubmit }: Pi
     const frame = requestAnimationFrame(() => {
       preview.current ??= openPreview(id);
       preview.current?.update(values);
-      setPreviewUnavailable(!preview.current);
     });
     return () => cancelAnimationFrame(frame);
   }, [id, open, values]);
@@ -112,10 +119,9 @@ export default function PixiPerformOptions({ id, label, sentence, onSubmit }: Pi
     const next = { ...defaults };
     for (const { key, value } of sentence.args) {
       if (key === 'fxColor' && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) next.fxColor = value;
-      if (Object.hasOwn(numberFields, key) && !Number.isNaN(Number(value))) next[key as NumberKey] = Number(value);
+      if (Object.hasOwn(numberFields, key)) next[key as NumberKey] = Number(value);
     }
     setValues(next);
-    setPreviewUnavailable(false);
   };
   const apply = () => {
     const keep = sentence.args.filter(({ key }) => !Object.hasOwn(defaults, key));
@@ -125,42 +131,41 @@ export default function PixiPerformOptions({ id, label, sentence, onSubmit }: Pi
     onSubmit(combineSubmitString('pixiPerform', id, keep, args, sentence.inlineComment));
     setOpen(false);
   };
-  const row = (key: NumberKey) => <NumberField {...numberFields[key]}
+  const row = (key: NumberKey, label = numberFields[key].label) => <NumberField {...numberFields[key]} label={label}
     value={values[key]} onChange={value => setValues(previous => ({ ...previous, [key]: value }))} />;
 
   return <CommonOptions title="特效设置">
     <Dialog open={open} onOpenChange={(_, data) => setOpen(data.open)}>
       <DialogTrigger disableButtonEnhancement><Button onClick={edit}>编辑特效</Button></DialogTrigger>
       <DialogSurface backdrop={{ className: styles.pixiDialogBackdrop }}
-        className={`${cameraStyles.surface} ${styles.pixiDialog}`} data-hcm-theme={isDarkMode ? 'dark' : 'light'}>
+        className={`hcm-dialog ${styles.pixiDialog}`} data-hcm-theme={isDarkMode ? 'dark' : 'light'}>
         <DialogBody>
           <DialogTitle>编辑特效 · {label}</DialogTitle>
           <DialogContent>
-            {previewUnavailable && <p className={cameraStyles.help} role="status">打开或刷新左侧游戏预览后可实时查看特效。</p>}
             <div className={styles.pixiDialogPanels}>
-              <section className={cameraStyles.panel}>
+              <section className={`hcm-panel ${styles.pixiPanel}`}>
                 <h3>整层变换</h3>
                 {row('fxX')}{row('fxY')}{row('fxScaleX')}{row('fxScaleY')}
               </section>
-              <section className={cameraStyles.panel}>
+              <section className={`hcm-panel ${styles.pixiPanel}`}>
                 <h3>粒子运动</h3>
                 {row('fxSpeed')}{row('fxDensity')}{row('fxSize')}{row('fxAngle')}
               </section>
-              <section className={cameraStyles.panel}>
+              <section className={`hcm-panel ${styles.pixiPanel}`}>
                 <h3>画面与分层</h3>
-                {row('fxOpacity')}{row('fxFront')}
-                <span className={cameraStyles.help}>背景占比 {Number((100 - values.fxFront).toFixed(2))}%</span>
+                {row('fxOpacity')}{row('fxFront', `前景占比（%） · 背景 ${Number((100 - values.fxFront).toFixed(2))}%`)}
                 <div className={styles.pixiColor}>
-                  <label>颜色 <input type="color" aria-label="特效颜色" value={values.fxColor || '#ffffff'}
-                    onChange={event => setValues({ ...values, fxColor: event.target.value })} /></label>
+                  <span>颜色</span>
+                  <input type="color" aria-label="特效颜色" value={values.fxColor || '#ffffff'}
+                    onChange={event => setValues({ ...values, fxColor: event.target.value })} />
                   <span>{values.fxColor ? values.fxColor.toUpperCase() : '预设原色'}</span>
                   <Button size="small" disabled={!values.fxColor} onClick={() => setValues({ ...values, fxColor: '' })}>恢复原色</Button>
                 </div>
               </section>
-              <section className={cameraStyles.panel}>
+              <section className={`hcm-panel ${styles.pixiPanel}`}>
                 <h3>入场与退场</h3>
                 {row('fxIn')}{row('fxOut')}
-                <p className={cameraStyles.help}>特效开启后立即执行下一句，遇到「清除特效」时按退场时间淡出。设为 0 即可瞬间切换。</p>
+                <p className={`hcm-help ${styles.pixiExitHelp}`}>特效开启后立即执行下一句，遇到「清除特效」时按退场时间淡出。设为 0 即可瞬间切换。</p>
               </section>
             </div>
           </DialogContent>

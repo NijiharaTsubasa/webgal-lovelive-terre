@@ -1,0 +1,378 @@
+/* Keep native controls in the active Terre colour preset, including browser dropdowns. */
+.hcm-card,
+.hcm-dialog {
+  color: var(--colorNeutralForeground1, #242424);
+  color-scheme: light;
+}
+.hcm-card[data-hcm-theme='dark'],
+.hcm-dialog[data-hcm-theme='dark'] {
+  color-scheme: dark;
+}
+.hcm-inline {
+  display: flex;
+  gap: 14px 18px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.hcm-inline .hcm-field {
+  margin: 0;
+}
+.hcm-inline .hcm-field > span {
+  display: none;
+}
+.hcm-summary {
+  align-self: center;
+  color: var(--colorNeutralForeground2, #666);
+  font-size: 13px;
+}
+.hcm-dialog {
+  width: calc(100vw - 40px);
+  max-width: 1100px;
+}
+.hcm-settings-column {
+  max-height: calc(100vh - 235px);
+  overflow: auto;
+  padding-right: 6px;
+}
+.hcm-number-slider {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) 92px;
+  gap: 10px;
+  align-items: center;
+}
+.hcm-number-slider input[type='range'] {
+  height: 24px;
+  padding: 0;
+  width: 100%;
+  accent-color: var(--colorBrandForeground1, #0f6cbd);
+  border: 0;
+  background: transparent;
+}
+.hcm-number-slider input[type='number'] {
+  width: 92px;
+}
+.hcm-viewer {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+  cursor: grab;
+  border: 1px solid var(--colorNeutralStroke1, #888);
+  border-radius: 5px;
+  background: repeating-conic-gradient(#252a32 0% 25%, #2d333d 0% 50%) 50%/24px 24px;
+}
+.hcm-viewer:active {
+  cursor: grabbing;
+}
+.hcm-viewer:focus-visible {
+  outline: 2px solid var(--colorBrandForeground1, #0f6cbd);
+}
+.hcm-view-layer {
+  position: absolute;
+  inset: 0;
+  transform-origin: center center;
+  will-change: transform;
+  border: 1px solid #ed6b6b;
+  box-sizing: border-box;
+}
+.hcm-view-layer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  pointer-events: none;
+}
+.hcm-box-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.hcm-work-tools {
+  display: flex;
+  gap: 6px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  font-size: 12px;
+}
+.hcm-work-tools .hcm-check {
+  margin: 0;
+}
+.hcm-work-tools button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--colorNeutralStroke1, #888);
+  border-radius: 4px;
+  padding: 5px 8px;
+  color: var(--colorNeutralForeground1, #242424);
+  background: var(--colorNeutralBackground1, #fff);
+}
+.hcm-work-tools button[aria-pressed='true'] {
+  color: var(--colorBrandForeground1, #0f6cbd);
+  border-color: var(--colorBrandForeground1, #0f6cbd);
+}
+.hcm-edit-scope {
+  border-bottom: 1px solid var(--colorNeutralStroke2, #ddd);
+  padding-bottom: 9px;
+  margin: 8px 0 12px;
+}
+.hcm-object-choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hcm-object-choices button {
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 9px;
+  border: 1px solid var(--colorNeutralStroke1, #888);
+  border-radius: 4px;
+  color: var(--colorNeutralForeground1, #242424);
+  background: var(--colorNeutralBackground1, #fff);
+  cursor: pointer;
+}
+.hcm-object-choices button[aria-pressed='true'] {
+  border-color: var(--colorBrandForeground1, #0f6cbd);
+  background: var(--colorBrandBackground2, #ebf3fc);
+  color: var(--colorBrandForeground1, #0f6cbd);
+}
+.hcm-editing-label {
+  font-size: 12px;
+  color: var(--colorNeutralForeground2, #666);
+}
+.hcm-mixed {
+  display: block;
+  color: var(--colorBrandForeground1, #0f6cbd);
+  margin-bottom: 4px;
+}
+.hcm-observation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.hcm-observation input {
+  flex: 1;
+  min-width: 40px;
+  accent-color: var(--colorBrandForeground1, #0f6cbd);
+}
+.hcm-gesture-help {
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 8px 0;
+  color: var(--colorNeutralForeground2, #666);
+}
+.hcm-focus-options {
+  font-size: 13px;
+  margin: 10px 0;
+}
+.hcm-focus-options summary {
+  cursor: pointer;
+  color: var(--colorBrandForeground1, #0f6cbd);
+}
+.hcm-execution {
+  border-top: 1px solid var(--colorNeutralStroke2, #ddd);
+  padding-top: 6px;
+  margin-top: 12px;
+}
+.hcm-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.hcm-preview-column {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+}
+.hcm-preview-column canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  background: #181b20;
+  border: 1px solid var(--colorNeutralStroke1, #888);
+  border-radius: 5px;
+}
+.hcm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0;
+  min-width: 0;
+  font-size: 13px;
+}
+.hcm-field input,
+.hcm-field select {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--colorNeutralStroke1, #888);
+  border-radius: 4px;
+  color: var(--colorNeutralForeground1, #242424);
+  background: var(--colorNeutralBackground1, #fff);
+  box-sizing: border-box;
+}
+.hcm-field select {
+  min-width: 180px;
+}
+.hcm-field input[type='range'] {
+  padding: 0;
+  width: 100%;
+  background: transparent;
+}
+.hcm-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.hcm-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  border-bottom: 1px solid var(--colorNeutralStroke2, #ddd);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.hcm-header .hcm-edit-scope {
+  border: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.hcm-header .hcm-calculator {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 0;
+  padding: 8px 10px;
+}
+.hcm-calculator h3 {
+  font-size: 12px;
+  margin: 0;
+  align-self: center;
+}
+.hcm-calculator .hcm-field {
+  margin: 0;
+  gap: 2px;
+  font-size: 11px;
+}
+.hcm-calculator > .hcm-field > span {
+  display: none;
+}
+.hcm-calculator .hcm-field select {
+  min-width: 0;
+  width: 100%;
+  height: 26px;
+  font-size: 11px;
+}
+.hcm-calculator-values {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px 6px;
+}
+.hcm-calculator-values:has(> .hcm-field:nth-child(6)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.hcm-calculator input {
+  width: 100%;
+  height: 25px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 4px;
+}
+.hcm-calculator button {
+  grid-column: 1/-1;
+  max-width: 100%;
+  white-space: normal;
+  font-size: 11px;
+}
+.hcm-calculator .hcm-help {
+  grid-column: 1/-1;
+  font-size: 10px;
+  line-height: 1.3;
+  margin: 0;
+}
+.hcm-check {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.hcm-check input {
+  accent-color: var(--colorBrandForeground1, #0f6cbd);
+}
+.hcm-actors {
+  display: flex;
+  gap: 0 12px;
+  flex-wrap: wrap;
+}
+.hcm-panel {
+  border: 1px solid var(--colorNeutralStroke2, #ddd);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 12px 0;
+}
+.hcm-panel h3 {
+  font-size: 15px;
+  margin: 4px 0 10px;
+}
+.hcm-points,
+.hcm-point-tools,
+.hcm-preview-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.hcm-points button {
+  padding: 6px 10px;
+  font: inherit;
+  border: 1px solid var(--colorNeutralStroke1, #888);
+  border-radius: 4px;
+  color: var(--colorNeutralForeground1, #242424);
+  background: var(--colorNeutralBackground1, #fff);
+  cursor: pointer;
+}
+.hcm-points button[aria-pressed='true'] {
+  border-color: var(--colorBrandForeground1, #0f6cbd);
+  color: var(--colorBrandForeground1, #0f6cbd);
+  background: var(--colorBrandBackground2, #ebf3fc);
+}
+.hcm-help,
+.hcm-status {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--colorNeutralForeground2, #666);
+}
+.hcm-status {
+  min-height: 36px;
+}
+.hcm-error {
+  font-size: 13px;
+  color: var(--colorPaletteRedForeground1, #b42318);
+}
+@media (max-width: 760px) {
+  .hcm-editor,
+  .hcm-header {
+    grid-template-columns: 1fr;
+  }
+  .hcm-preview-column {
+    position: static;
+  }
+  .hcm-fields {
+    grid-template-columns: 1fr;
+  }
+}

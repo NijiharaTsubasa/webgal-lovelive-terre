@@ -25,10 +25,15 @@ export function readPose(raw: boolean | number | string): FigurePose {
   let saved: Partial<FigurePose> | undefined;
   if (typeof raw === 'string' && raw && raw !== 'off') {
     try {
-      saved = JSON.parse(raw.startsWith('%') ? decodeURIComponent(raw) : raw);
+      saved = JSON.parse(decodeURIComponent(raw));
     } catch { /* An invalid script value can be replaced in the editor. */ }
   }
-  return { ...saved, p: saved?.p ?? {}, d: saved?.d ?? {}, ms: saved?.ms ?? 0 };
+  return {
+    ...saved,
+    p: saved?.p && typeof saved.p === 'object' ? saved.p : {},
+    d: saved?.d && typeof saved.d === 'object' ? saved.d : {},
+    ms: saved?.ms ?? 0,
+  };
 }
 
 export function poseSentence(sentence: ISentence, file: string, draft: FigurePose) {

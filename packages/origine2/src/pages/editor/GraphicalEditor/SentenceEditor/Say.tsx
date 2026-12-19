@@ -316,8 +316,9 @@ export default function Say(props: ISentenceEditorProps) {
           />
         </CommonOptions>
         {figurePosition.value === 'id' && (
-          <CommonOptions title={t`立绘插图的ID`}>
+          <CommonOptions title={extended ? `${t`立绘插图的ID`} · 齐说用 +` : t`立绘插图的ID`}>
             <input
+              title={extended ? "多个立绘 ID 用 + 连接，例如 A+B" : undefined}
               value={figureId.value}
               onChange={(ev) => {
                 const newValue = ev.target.value;
@@ -331,7 +332,7 @@ export default function Say(props: ISentenceEditorProps) {
               onCompositionStart={handleCompositionStart}
               onCompositionEnd={handleCompositionEnd}
               className={styles.sayInput}
-              placeholder={extended ? "立绘 ID（多人用 + 连接，如 anon+tomori）" : t`立绘 ID`}
+              placeholder={extended ? "A 或 A+B" : t`立绘 ID`}
               style={{ width: "100%" }}
             />
           </CommonOptions>

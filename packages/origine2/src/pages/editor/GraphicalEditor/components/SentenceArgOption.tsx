@@ -6,8 +6,6 @@ import { getArgByKey } from "../utils/getArgByKey";
 import styles from "../SentenceEditor/sentenceEditor.module.scss";
 import { t } from "@lingui/macro";
 import { cameraCommandType, handheldCommandType, lightingCommandType, windCommandType } from '@/webgalscript/commands';
-import { writeCameraSentence } from '../utils/cameraEditor';
-import { writeLightingSentence } from '../utils/lightingEditor';
 import { writeHandheldSentence, writeWindSentence } from '../utils/sceneMotionEditor';
 
 interface ISentenceArgOptionProps {
@@ -44,9 +42,16 @@ function splitArgToken(token: string) {
   return key.trim();
 }
 
+function writeSceneEffect(command: string) {
+  return (content: string, args: ISentence['args'], comment: string) => {
+    const suffix = args.map(({key, value}) => value === true ? ` -${key}` : ` -${key}=${value}`).join('');
+    return `${command}:${content}${suffix};${comment}`;
+  };
+}
+
 const structuredWriters = new Map([
-  [cameraCommandType, writeCameraSentence],
-  [lightingCommandType, writeLightingSentence],
+  [cameraCommandType, writeSceneEffect('setCamera')],
+  [lightingCommandType, writeSceneEffect('setLighting')],
   [handheldCommandType, writeHandheldSentence],
   [windCommandType, writeWindSentence],
 ]);

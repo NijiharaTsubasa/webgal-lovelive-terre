@@ -51,7 +51,7 @@ export function readSceneMotionConfig(kind: SceneMotionKind, content: string) {
     config.target = String(fields.target ?? '').trim();
     config.direction = Number(fields.direction) < 0 ? -1 : 1;
   }
-  return { config, fields };
+  return config;
 }
 
 export function writeHandheldSentence(content: string, args: ISentence['args'], comment: string) {
@@ -69,12 +69,12 @@ function writeMotionSentence(kind: SceneMotionKind, content: string, args: ISent
 
 export function sceneMotionSentence(
   kind: SceneMotionKind, config: SceneMotionConfig, next: boolean,
-  sentence: SentenceSource = { args: [], inlineComment: '' }, fields = {},
+  sentence: SentenceSource = { args: [], inlineComment: '' },
 ) {
   const args = sentence.args.filter(arg => !['next', 'keep', 'continue'].includes(arg.key));
   if (next) args.push({ key: 'next', value: true });
-  const normalized = 'target' in config ? { ...config, target: config.target.trim() } : config;
-  return writeMotionSentence(kind, JSON.stringify({ ...fields, ...normalized }), args, sentence.inlineComment);
+  const normalized = readSceneMotionConfig(kind, JSON.stringify(config));
+  return writeMotionSentence(kind, JSON.stringify(normalized), args, sentence.inlineComment);
 }
 
 export const walkPresets = [

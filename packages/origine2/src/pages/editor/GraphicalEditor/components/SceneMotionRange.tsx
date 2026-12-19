@@ -9,12 +9,13 @@ interface SceneMotionRangeProps {
   max: number;
   inputMin?: number;
   inputMax: number;
+  emptyValue?: number;
   step: number;
   onChange: (value: number) => void;
 }
 
 export function SceneMotionRange({
-  label, unit, value, min, max, inputMin = min, inputMax, step, onChange,
+  label, unit, value, min, max, inputMin = min, inputMax, emptyValue = value, step, onChange,
 }: SceneMotionRangeProps) {
   const id = useId();
   const [text, setText] = useState(String(value));
@@ -38,7 +39,7 @@ export function SceneMotionRange({
       onBlur={event => {
         focused.current = false;
         const number = event.currentTarget.valueAsNumber;
-        const next = Number.isFinite(number) ? Math.min(inputMax, Math.max(inputMin, number)) : value;
+        const next = Number.isFinite(number) ? Math.min(inputMax, Math.max(inputMin, number)) : emptyValue;
         setText(String(next));
         if (next !== value) onChange(next);
       }}

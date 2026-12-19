@@ -288,7 +288,7 @@
   margin-right: 12px;
   width: calc(100vw - 24px);
   max-width: min(826px, max(440px, calc(56vw - 16px)));
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100vh - 24px);
 }
 
 .pixiDialogPanels {
@@ -298,13 +298,15 @@
   padding: 4px 2px;
 }
 
-.pixiColor, .pixiColor label {
+.pixiPanel.pixiPanel { margin: 0; }
+
+.pixiColor {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: var(--fontSizeBase200, 12px);
+  gap: 10px;
+  margin: 14px 0 6px;
 }
 
-.pixiColor > span { flex: 1; }
-.pixiColor input { width: 54px; height: 32px; padding: 1px; cursor: pointer; }
+.pixiColor > span:last-of-type { flex: 1; }
+.pixiColor input { width: 54px; height: 30px; padding: 1px; cursor: pointer; }
+.pixiExitHelp.pixiExitHelp { margin: 8px 0 4px; }
