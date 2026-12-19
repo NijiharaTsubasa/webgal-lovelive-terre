@@ -61,6 +61,7 @@ import { t } from "@lingui/macro";
 
 export interface ISentenceEditorProps {
   sentence: ISentence;
+  rawSentence?: string;
   onSubmit: (newSentence: string, forcePreview?: boolean) => void;
   onInsertAfter?: (newSentence: string) => Promise<void>;
   index:number;

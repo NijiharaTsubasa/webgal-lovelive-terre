@@ -574,7 +574,7 @@ const SentenceRowContent = (props: SentenceRowContentProps) => {
           </div>
         </div>
         {sentenceItem.show && <div className={styles.sentenceEditBody}>
-          <SentenceEditor sentence={sentence} index={index} onSubmit={(newSentence, forcePreview) => {
+          <SentenceEditor sentence={sentence} rawSentence={props.foldedSentence} index={index} onSubmit={(newSentence, forcePreview) => {
             props.onUpdate(newSentence, i, forcePreview);
           }} onInsertAfter={(newSentence) => props.onInsertAfter(newSentence, i)}
             targetPath={targetPath} sceneLabels={sceneLabels} extraOptions={argOption} />

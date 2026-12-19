@@ -30,7 +30,7 @@ import GltfExpressionPicker from '@/components/gltf/GltfExpressionPicker';
 import useGltfCatalog, { GltfCatalogEnabledContext } from '@/hooks/gltf/useGltfCatalog';
 import GltfFigurePicker from '@/components/gltf/GltfFigurePicker';
 import { splitFigureConfigs, figurePartConfig } from '@/utils/gltf/figureComposition';
-import { useExtendedStageFeatures } from '@/utils/projectEngine';
+import { useBeifengEngine, useExtendedStageFeatures } from '@/utils/projectEngine';
 
 type FigurePosition = "" | "left" | "left14" | "left13" | "right13" | "right14" | "right";
 type AnimationFlag = "" | "on";
@@ -121,7 +121,12 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const figureFile = useValue(props.sentence.content);
   const isHaveSpineArg = figureFile.value.includes('?type=spine');
   const figurePosition = useValue<FigurePosition>("");
-  const isNoFile = props.sentence.content === "" || props.sentence.content === "none";
+  // webgal-parser folds both "none" and an omitted file into ''. 北风 1.2 distinguishes them.
+  const beifeng = useBeifengEngine();
+  const explicitNone = beifeng && !props.sentence.content && /^[^:]*:\s*none(?=\s*(?:-|;|$))/.test(props.rawSentence ?? '');
+  const updateOnly = beifeng && !props.sentence.content && !explicitNone && props.sentence.args.some(({ key }) =>
+    ['walk', 'hairColor', 'irisColor', 'skinColor', 'clothColor', 'eyeLight', 'eyeBeam', 'bfxPose'].includes(key));
+  const isNoFile = !updateOnly && (props.sentence.content === "" || props.sentence.content === "none");
   const clear = useValue(getArgByKey(props.sentence, "clear") === true);
   const id = useValue(getArgByKey(props.sentence, "id").toString() ?? "");
   const json = useValue<string>(getArgByKey(props.sentence, 'transform') as string);
@@ -565,7 +570,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const submit = () => {
     const submitString = combineSubmitString(
       props.sentence.commandRaw,
-      figureFile.value,
+      figureFile.value || (explicitNone ? "none" : ""),
       props.sentence.args,
       [
         ...Array.from(figurePositions.keys())
