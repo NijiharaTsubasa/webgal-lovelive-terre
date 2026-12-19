@@ -125,40 +125,109 @@ export function walkSentence(draft: WalkDraft, file: string, sentence: ISentence
 }
 
 export type ColorChannel = 'hairColor' | 'irisColor';
+export const gradientPresets: ReadonlyArray<readonly [string, readonly string[]]> = [
+  ['暮色樱霞', ['#ffbd79', '#ff72ab', '#855df6']],
+  ['薄荷星河', ['#6af5d1', '#48bcff', '#6861ef', '#ed91ff']],
+];
+
+const solidColor = /^#[\da-f]{6}$/i;
+const fixedGradient = /^grad(?:,\d+(?:\.\d+)?)?(?:,#[\da-f]{6}){2,5}$/i;
+
 export interface FigureColorDraft {
-  mode: '' | 'on' | 'off';
+  mode: '' | 'on' | 'off' | 'unsupported';
+  raw?: string;
   color: string;
+  gradient: boolean;
+  gradientAngle: number;
+  stops: readonly string[];
+  region: string;
 }
-export type ColorDraft = Record<ColorChannel, FigureColorDraft> & { colorDuration: number };
+
+export type ColorDraft = Record<ColorChannel, FigureColorDraft> & {
+  skinColor: string;
+  clothColor: string;
+  colorDuration: number;
+  durationEdited?: boolean;
+};
 
 export function readColorDraft(sentence: ISentence): ColorDraft {
+  const arg = (key: string) => String(getArgByKey(sentence, key));
   const channel = (key: ColorChannel): FigureColorDraft => {
-    const value = String(getArgByKey(sentence, key));
-    const color = /^#[\da-f]{6}$/i.test(value);
-    return { mode: value === 'off' ? 'off' : color ? 'on' : '', color: color ? value : '#9285b9' };
+    const raw = arg(key);
+    const [value, region = ''] = key === 'hairColor' ? raw.split('@') : [raw];
+    const solid = solidColor.test(value);
+    const gradient = fixedGradient.test(value);
+    const stops = gradient ? value.split(',').slice(1) : gradientPresets[0][1];
+    const directed = gradient && !stops[0].startsWith('#');
+    const mode = solid || gradient ? 'on' : value === 'off' ? 'off' : !value || value === 'inherit' ? '' : 'unsupported';
+    return {
+      mode, raw, color: solid ? value : '#9285b9', gradient, region,
+      gradientAngle: directed ? Number(stops[0]) : 180, stops: directed ? stops.slice(1) : stops,
+    };
   };
   return {
     hairColor: channel('hairColor'), irisColor: channel('irisColor'),
-    colorDuration: Math.max(0, Number(getArgByKey(sentence, 'colorDuration')) || 0),
+    skinColor: arg('skinColor'), clothColor: arg('clothColor'),
+    colorDuration: Math.max(0, Number(arg('colorDuration')) || 0),
   };
 }
 
+function writeFigureColor({ raw, mode, color, gradient, gradientAngle, stops, region }: FigureColorDraft) {
+  if (raw !== undefined) return raw;
+  if (mode === 'off') return 'off';
+  if (mode !== 'on') return '';
+  const value = gradient ? ['grad', ...(gradientAngle === 180 ? [] : [gradientAngle]), ...stops].join(',') : color;
+  return region ? `${value}@${region}` : value;
+}
+
 export function colorPreview(draft: ColorDraft) {
-  const color = ({ mode, color }: FigureColorDraft) => mode === 'on' ? color : mode === 'off' ? null : 'inherit';
-  return { hairColor: color(draft.hairColor), irisColor: color(draft.irisColor), colorDuration: draft.colorDuration };
+  const color = (value: string) => value === 'off' ? null : value || 'inherit';
+  return {
+    hairColor: color(writeFigureColor(draft.hairColor)), irisColor: color(writeFigureColor(draft.irisColor)),
+    skinColor: color(draft.skinColor), clothColor: color(draft.clothColor), colorDuration: draft.colorDuration,
+  };
 }
 
 export function colorSentence(draft: ColorDraft, file: string, sentence: ISentence) {
-  const { hairColor, irisColor, colorDuration } = colorPreview(draft);
-  const value = (color: string | null) => color === 'inherit' ? '' : color ?? 'off';
-  const args = [
-    { key: 'hairColor', value: value(hairColor) },
-    { key: 'irisColor', value: value(irisColor) },
-    { key: 'colorDuration', value: colorDuration && (value(hairColor) || value(irisColor)) ? String(colorDuration) : '' },
-  ];
-  // Keep an in-place update from becoming a removal when both channels inherit.
-  if (!file && !args.some(arg => arg.value) && !getArgByKey(sentence, 'walk')) args.push({ key: 'walk', value: 'inherit' });
+  const colors = ['hairColor', 'irisColor'] as const;
+  const args = colors.filter(key => draft[key].raw === undefined).map(key => ({ key: String(key), value: writeFigureColor(draft[key]) }));
+  if (draft.durationEdited) {
+    const hasColor = [...colors.map(key => writeFigureColor(draft[key])), draft.skinColor, draft.clothColor]
+      .some(value => value && value !== 'inherit');
+    args.push({ key: 'colorDuration', value: hasColor && draft.colorDuration ? String(draft.colorDuration) : '' });
+  }
+  // The engine treats an empty changeFigure without a figure option as figure removal.
+  if (!file && !['walk', 'hairColor', 'irisColor', 'skinColor', 'clothColor', 'eyeLight', 'eyeBeam', 'bfxPose']
+    .some(key => args.find(arg => arg.key === key)?.value ?? getArgByKey(sentence, key))) {
+    args.push({ key: 'walk', value: 'inherit' });
+  }
   return combineSubmitString(sentence.commandRaw, file, sentence.args, args, sentence.inlineComment);
+}
+
+export interface FigureColorHit {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  w: number;
+  mask: Uint8Array;
+  visible: Uint8Array;
+}
+
+export interface FigureColorPart {
+  i: number;
+  value: string;
+}
+
+export interface FigureColorVisiblePart extends FigureColorPart {
+  hit: FigureColorHit;
+}
+
+export interface FigureColorParts {
+  source: string;
+  image: HTMLCanvasElement;
+  models: Array<{ shape: string; rows: FigureColorPart[] }>;
+  parts: FigureColorVisiblePart[];
 }
 
 const figurePositions = ['left', 'left14', 'left13', 'right', 'right14', 'right13'];
@@ -173,6 +242,7 @@ interface SceneMotionPreview {
   figure: (owner: string, target: string, line: number, values:
     { bfxWalk: ReturnType<typeof walkPreview> } | ReturnType<typeof colorPreview> | { bfxPose: { to: FigurePose } }) => void;
   poseData?: (target: string) => PoseModelData | null | undefined;
+  pickParts?: (target: string, file: string) => FigureColorParts | null | undefined;
   figurePresent: (target: string, file?: string) => boolean;
   clear: (owner: string) => void;
 }
