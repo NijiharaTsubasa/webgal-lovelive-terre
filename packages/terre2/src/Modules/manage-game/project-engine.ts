@@ -8,21 +8,22 @@ const cameraRegistration = /(?:^|[,{])\s*(?:setCamera|['"]setCamera['"])\s*:\s*[
 
 export async function identifyProjectEngine(
   root: string,
-): Promise<'lovelive' | 'beifeng' | 'other'> {
+): Promise<'lovelive' | 'beifeng' | 'other' | null> {
   try {
     const manifest = JSON.parse((await readFile(join(root, 'webgal-engine.json'), 'utf8')).replace(/^\uFEFF/, ''));
+    if (!manifest?.id) return null;
     if (manifest.id === 'webgal-lovelive.lovelive') return 'lovelive';
     if (manifest.id !== 'webgal-mygo.mygo' || manifest.version !== '3.2.1') return 'other';
 
     const html = await readFile(join(root, 'index.html'), 'utf8');
     const src = html.match(/<script\b(?=[^>]*\stype=['"]module['"])[^>]*\ssrc=['"]([^'"]+)['"]/i)?.[1];
-    if (!src || /^(?:[\w+.-]+:|[/\\]{2})/.test(src)) return 'other';
+    if (!src || /^(?:[\w+.-]+:|[/\\]{2})/.test(src)) return null;
     const path = decodeURIComponent(new URL(src, 'https://webgal.invalid/').pathname);
     const entry = await realpath(join(root, path));
-    if (!inside(await realpath(root), entry)) return 'other';
+    if (!inside(await realpath(root), entry)) return null;
     return cameraRegistration.test(await readFile(entry, 'utf8')) ? 'beifeng' : 'other';
   } catch {
-    return 'other';
+    return null;
   }
 }
 

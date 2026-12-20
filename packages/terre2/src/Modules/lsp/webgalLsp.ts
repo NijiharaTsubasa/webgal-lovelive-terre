@@ -238,7 +238,7 @@ export function createWsConnection(
       const document = documents.get(params.textDocument.uri);
       const path = basePath;
       const engine = await projectEngine;
-      return await complete(params, document, path, engine !== 'other');
+      return await complete(params, document, path, engine === 'lovelive' || engine === 'beifeng');
     },
   );
 

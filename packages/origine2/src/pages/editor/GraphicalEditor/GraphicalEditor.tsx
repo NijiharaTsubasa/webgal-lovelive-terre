@@ -4,7 +4,7 @@ import { QuickFigureContext, figureShortcuts, quickTitles, type QuickEntry, type
 import { groupFigures, newFigureText, writeAction, type FigureCard } from './utils/quickFigure';
 import { defaultWindConfig, sceneMotionSentence } from './utils/sceneMotionEditor';
 import SetSceneMotion from './SentenceEditor/SetSceneMotion';
-import { useBeifengEngine } from '@/utils/projectEngine';
+import { useQuickFigureEditing } from '@/utils/projectEngine';
 import { parseScene } from "./parser";
 import axios from "axios";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -160,10 +160,10 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
     [parsedScene]
   );
 
-  const beifeng = useBeifengEngine();
+  const quickEnabled = useQuickFigureEditing();
   const extended = useExtendedStageFeatures();
-  const grouped = useMemo(() => beifeng ? null : groupFigures(source, sentenceData, extended),
-    [beifeng, source, sentenceData, extended]);
+  const grouped = useMemo(() => !quickEnabled ? null : groupFigures(source, sentenceData, extended),
+    [quickEnabled, source, sentenceData, extended]);
   const sentences = grouped?.rows ?? source;
 
   const expandFigure = useCallback((index: number) => {
@@ -380,11 +380,11 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
   }, [addOneSentence, grouped]);
 
   useEffect(() => {
-    if (beifeng) return;
+    if (!quickEnabled) return;
     const append = (mode: QuickEntry) => addQuick(mode, sentenceDataRef.current.length);
     eventBus.on('editor:add-quick-figure', append);
     return () => { eventBus.off('editor:add-quick-figure', append); };
-  }, [addQuick, beifeng]);
+  }, [addQuick, quickEnabled]);
 
   const addNewSentenceAttach = useCallback((sentence: string) => {
     addOneSentence(sentence, sentenceDataRef.current.length);
@@ -548,7 +548,7 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
     <AddSentenceDialog
       open={!!addSentenceDialog}
       titleText={addSentenceDialog?.titleText ?? ""}
-      figureShortcuts={!beifeng && addSentenceDialog ? figureShortcuts(mode => addQuick(mode, addSentenceDialog.insertLine)) : undefined}
+      figureShortcuts={quickEnabled && addSentenceDialog ? figureShortcuts(mode => addQuick(mode, addSentenceDialog.insertLine)) : undefined}
       onChoose={handleChooseSentence}
       onOpenChange={(open) => !open && setAddSentenceDialog(null)}
     />

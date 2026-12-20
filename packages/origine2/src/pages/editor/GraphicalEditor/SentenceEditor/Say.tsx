@@ -104,7 +104,9 @@ export default function Say(props: ISentenceEditorProps) {
         ...Array.from(figurePositions.keys())
           .filter((position) => position !== "")
           .map((position) => ({key: position, value: figurePosition.value === position})),
-        {key: "figureId", value: (figurePosition.value === "id" ? figureId.value : "")},
+        {key: "figureId", value: figurePosition.value === "id"
+          ? (extended ? figureId.value.replace(/\s*\+\s*/g, "+") : figureId.value)
+          : ""},
       ],
       props.sentence.inlineComment,
     );

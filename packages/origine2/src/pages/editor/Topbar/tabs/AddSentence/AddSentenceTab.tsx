@@ -8,7 +8,7 @@ import {t} from "@lingui/macro";
 import {commandType} from "webgal-parser/src/interface/sceneInterface";
 import { cameraCommandType, handheldCommandType, lightingCommandType, windCommandType } from '@/webgalscript/commands';
 import { figureShortcuts } from '../../../GraphicalEditor/utils/quickFigureContext';
-import { useBeifengEngine, useExtendedStageFeatures } from '@/utils/projectEngine';
+import { useQuickFigureEditing, useExtendedStageFeatures } from '@/utils/projectEngine';
 
 function addSentenceText(text: string) {
   eventBus.emit('editor:topbar-add-sentence', { sentence: text });
@@ -29,7 +29,7 @@ function convertSentenceToNode(sentence: ISentenceEditorConfig) {
 }
 
 export function AddSentenceTab() {
-  const quick = !useBeifengEngine();
+  const quick = useQuickFigureEditing();
   const shortcuts = quick ? figureShortcuts(mode => eventBus.emit('editor:add-quick-figure', mode)) : [];
   const extended = useExtendedStageFeatures();
 
