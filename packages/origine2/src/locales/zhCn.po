@@ -1646,6 +1646,9 @@ msgstr "无"
 msgid "无匹配选项"
 msgstr "无匹配选项"
 
+msgid "无法识别工程引擎，可切换到脚本编辑器编辑原文。"
+msgstr "无法识别工程引擎，可切换到脚本编辑器编辑原文。"
+
 msgid "无法识别当前工程目录"
 msgstr "无法识别当前工程目录"
 
@@ -1897,6 +1900,9 @@ msgstr "正在创建…"
 
 msgid "正在加载模板配置"
 msgstr "正在加载模板配置"
+
+msgid "正在识别工程引擎…"
+msgstr "正在识别工程引擎…"
 
 msgid "正在读取用户数据设置"
 msgstr "正在读取用户数据设置"
@@ -2986,6 +2992,9 @@ msgstr "重命名游戏目录"
 
 msgid "重置"
 msgstr "重置"
+
+msgid "重试"
+msgstr "重试"
 
 msgid "鉴赏"
 msgstr "鉴赏"

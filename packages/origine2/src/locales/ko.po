@@ -1646,6 +1646,9 @@ msgstr "없음"
 msgid "无匹配选项"
 msgstr "일치하는 옵션 없음"
 
+msgid "无法识别工程引擎，可切换到脚本编辑器编辑原文。"
+msgstr ""
+
 msgid "无法识别当前工程目录"
 msgstr ""
 
@@ -1897,6 +1900,9 @@ msgstr ""
 
 msgid "正在加载模板配置"
 msgstr "템플릿 구성을 불러오는 중"
+
+msgid "正在识别工程引擎…"
+msgstr ""
 
 msgid "正在读取用户数据设置"
 msgstr "사용자 데이터 설정을 읽는 중"
@@ -2986,6 +2992,9 @@ msgstr "게임 목록의 이름 바꾸기"
 
 msgid "重置"
 msgstr "초기화"
+
+msgid "重试"
+msgstr ""
 
 msgid "鉴赏"
 msgstr "감상(갤러리)"

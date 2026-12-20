@@ -1646,6 +1646,9 @@ msgstr "Null"
 msgid "无匹配选项"
 msgstr "一致するオプションがありません"
 
+msgid "无法识别工程引擎，可切换到脚本编辑器编辑原文。"
+msgstr ""
+
 msgid "无法识别当前工程目录"
 msgstr ""
 
@@ -1897,6 +1900,9 @@ msgstr ""
 
 msgid "正在加载模板配置"
 msgstr "テンプレート設定を読み込み中"
+
+msgid "正在识别工程引擎…"
+msgstr ""
 
 msgid "正在读取用户数据设置"
 msgstr "ユーザーデータ設定を読み込み中"
@@ -2986,6 +2992,9 @@ msgstr "ゲームディレクトリ名変更"
 
 msgid "重置"
 msgstr "リセット"
+
+msgid "重试"
+msgstr ""
 
 msgid "鉴赏"
 msgstr "鑑賞"
