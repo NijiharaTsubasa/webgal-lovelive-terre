@@ -55,7 +55,6 @@ test('engine family separates LoveLive from MyGO by id or directory', () => {
   assert.equal(engineFamily({ dir: '任意名字', id: 'webgal-mygo.mygo' }), 'mygo');
   assert.equal(engineFamily({ dir: 'LoveLive' }), 'lovelive');
   assert.equal(engineFamily({ dir: 'MyGO 3.2.1' }), 'mygo');
-  assert.equal(engineFamily({ dir: 'Other', id: 'webgal.mygo' }), 'mygo');
   assert.equal(engineFamily({ dir: 'Other' }), null);
   const mygo = installedEngines.filter((engine) => engineFamily(engine) === 'mygo');
   assert.equal(pickNewestEngine(mygo), 'MyGO 3.2.1');

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { createContext } from 'react';
 import { transform } from 'esbuild';
 import * as gltfFigure from '../src/utils/gltf/gltfFigure.ts';
 import * as figureComposition from '../src/utils/gltf/figureComposition.ts';
@@ -10,7 +11,15 @@ async function componentHarness(file, modules = {}) {
   const hooks = [];
   let cursor = 0;
   let effects = [];
+  const quickFigureContext = createContext(null);
   const React = {
+    createContext,
+    useContext(context) {
+      // LoveLive project, full figure editor (no quick-edit provider).
+      if (context === quickFigureContext) return null;
+      if (context === catalogHook?.GltfCatalogEnabledContext) return true;
+      throw new Error('Unexpected context in component harness');
+    },
     createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() }),
     Fragment: 'Fragment',
     useState(initial) {
@@ -50,6 +59,11 @@ async function componentHarness(file, modules = {}) {
     if (name === '@/utils/gltf/figureComposition') return {__esModule:true,...figureComposition};
     if (name === '@/utils/gltf/ModelPreviewRoleContext') return {ModelPreviewRoleContext:{Provider:'ModelPreviewRoleProvider'}};
     if (name in modules) return { __esModule: true, ...modules[name] };
+    if (name === '../utils/quickFigureContext') return { QuickFigureContext: quickFigureContext };
+    if (name === '@/utils/projectEngine') return {
+      useExtendedStageFeatures: () => true,
+      useBeifengEngine: () => false,
+    };
     if (name === 'swr') return { __esModule: true, default(key, fetcher) {
       const id = JSON.stringify(key);
       let record = cache.get(id);
@@ -75,7 +89,7 @@ async function componentHarness(file, modules = {}) {
   const module = { exports: {} };
   vm.runInNewContext(code, {
     React, module, exports: module.exports, AbortController, URL,
-    window: { location: { origin: 'http://localhost' } }, console: { warn() {} },
+    window: { location: { origin: 'http://localhost' }, setTimeout, clearTimeout }, console: { warn() {} },
     require: requireModule,
   });
   return {
@@ -482,7 +496,7 @@ test('shared catalog conditionally retains resources and issues, clears recovere
   const calls = [];
   const module = { exports: {} };
   vm.runInNewContext(code, { module, exports: module.exports, require(name) {
-    if (name === 'react') return { useCallback: fn => fn, useRef: () => ({}), useEffect() {} };
+    if (name === 'react') return { createContext, useCallback: fn => fn, useRef: () => ({}), useEffect() {} };
     if (name === 'swr') return { __esModule: true, default(key, read, config) {
       fetcher = read; options = config; return { data: stored, mutate: read };
     } };
@@ -520,7 +534,7 @@ test('catalog progress and completion never reload the game preview', async () =
   const previous = {}, events = [];
   const module = { exports: {} };
   vm.runInNewContext(code, { module, exports: module.exports, require(name) {
-    if (name === 'react') return { useCallback: fn => fn, useRef: () => previous, useEffect: fn => fn() };
+    if (name === 'react') return { createContext, useCallback: fn => fn, useRef: () => previous, useEffect: fn => fn() };
     if (name === 'swr') return { __esModule: true, default: () => ({ data: stored, mutate() {} }) };
     if (name === '@/utils/eventBus') return { eventBus: { emit: (...args) => events.push(args) } };
     return {};
@@ -562,7 +576,7 @@ test('project session uses a persistent connection and closes it on page exit or
       removeEventListener(name) { events.delete(name); },
     },
     require(name) {
-      if (name === 'react') return { useCallback: fn => fn, useRef: () => ({}), useEffect: fn => effects.push(fn) };
+      if (name === 'react') return { createContext, useCallback: fn => fn, useRef: () => ({}), useEffect: fn => effects.push(fn) };
       if (name === 'swr') return { __esModule: true, default: () => ({ mutate() {} }) };
       if (name === 'axios') return { __esModule: true, default: {} };
       if (name === '@/utils/eventBus') return { eventBus: { emit() {} } };
