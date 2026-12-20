@@ -53,6 +53,13 @@ export function combineSubmitString (
   return foldToMultiline(commandStr, head, argStrings, tail) ?? singleLine;
 }
 
+// Unknown figure parameters can repeat. Keep every untouched occurrence in authored order.
+export function combineFigureString(...[command, file, original, edits, comment]: Parameters<typeof combineSubmitString>) {
+  const changed = new Set(edits.map(item => item.key));
+  const retained = original.filter(item => !changed.has(item.key)).map(item => ({ ...item, fullMode: true }));
+  return combineSubmitString(command, file, [], [...edits, ...retained], comment);
+}
+
 /** 合成结果超过这个显示宽度就折成多行，短语句保持单行以免产生大量两行语句 */
 const MULTILINE_THRESHOLD = 80;
 

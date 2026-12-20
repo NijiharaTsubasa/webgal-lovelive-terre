@@ -55,7 +55,7 @@ export default function SetTransform(props: ISentenceEditorProps) {
   };
   const openEffectEditor = useGlobalEffectEditor((event) => {
     if (event.action === 'change') {
-      transform.set(event.value || '{}');
+      transform.set(event.value);
       submit();
     } else if (event.action === 'preview') {
       EditorPreviewClient.setEffect({
@@ -171,7 +171,7 @@ export default function SetTransform(props: ISentenceEditorProps) {
       </CommonOptions>
       {props.extraOptions}
       <CinematicFilterControl category="both" targetPath={props.targetPath} value={transform.value} onChange={(value) => {
-        transform.set(value || '{}');
+        transform.set(value);
         submit();
       }} />
     </div>

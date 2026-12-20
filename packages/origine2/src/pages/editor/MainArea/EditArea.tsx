@@ -10,8 +10,10 @@ import { ITag } from "@/types/gameEditor";
 import { t } from "@lingui/macro";
 import useEditorStore from "@/store/useEditorStore";
 import { useMemo } from "react";
+import { retryProjectEngine, useProjectEngine } from "@/utils/projectEngine";
 
 export default function EditArea() {
+  const engine = useProjectEngine();
   const gameDir = useEditorStore.use.subPage();
   const currentTag = useGameEditorContext((state) => state.currentTag);
   const tags = useGameEditorContext((state) => state.tags);
@@ -36,7 +38,12 @@ export default function EditArea() {
       if (isCodeMode)
         return <TextEditor isHide={tag.path !== currentTag?.path} key={tag.path}
           targetPath={targetPath}/>;
-      else return <GraphicalEditor key={tag.path} targetPath={targetPath} targetName={tag.name}/>;
+      if (engine === undefined) return <div className={styles.none_text} role="status">{t`正在识别工程引擎…`}</div>;
+      if (engine === null) return <div className={styles.none_text} role="alert">
+        {t`无法识别工程引擎，可切换到脚本编辑器编辑原文。`}
+        <button type="button" onClick={retryProjectEngine}>{t`重试`}</button>
+      </div>;
+      return <GraphicalEditor key={tag.path} targetPath={targetPath} targetName={tag.name}/>;
     } else if (tag.type === "flowchart") {
       return <FlowchartEditor key={tag.path} />;
     } else {

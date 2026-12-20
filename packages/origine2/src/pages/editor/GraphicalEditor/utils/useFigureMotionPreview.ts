@@ -7,7 +7,7 @@ type FigurePreview = NonNullable<ReturnType<typeof sceneMotionPreview>>;
 type FigurePreviewValues = Parameters<FigurePreview['figure']>[3];
 
 export function useFigureMotionPreview(
-  sentence: ISentenceEditorProps['sentence'], targetPath: string, file: string, values: FigurePreviewValues | null,
+  sentence: ISentenceEditorProps['sentence'], targetPath: string, file: string, values: FigurePreviewValues | null, walking: boolean,
 ) {
   const owner = useId();
   const target = sceneMotionFigureTarget(sentence);
@@ -43,7 +43,7 @@ export function useFigureMotionPreview(
       window.clearInterval(timer);
       bound?.clear(owner);
     };
-  }, [open, owner, target, file, targetPath, startLine, endLine]);
+  }, [open, walking, owner, target, file, targetPath, startLine, endLine]);
 
   useEffect(() => {
     if (!values) return;

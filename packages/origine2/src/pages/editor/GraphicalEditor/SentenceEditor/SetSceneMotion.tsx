@@ -26,7 +26,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
   const [targets, setTargets] = useState<string[]>([]);
   const draftRef = useRef(draft);
   draftRef.current = draft;
-  const { startLine, endLine } = sentence;
+  const { startLine } = sentence;
   const next = getArgByKey(sentence, 'next') === true;
   const saved = useMemo(() => {
     try { return readSceneMotionConfig(kind, sentence.content); }
@@ -42,6 +42,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
     });
     let previous: ReturnType<typeof sceneMotionPreview>;
     let targetSignature = '';
+    let tries = 0;
     const bind = () => {
       if (isWind) {
         const currentTargets = windTargets();
@@ -52,6 +53,7 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
         }
       }
       const current = sceneMotionPreview();
+      if (++tries === 12 && !current) setStatus('请开启左侧预览，或使用含此功能的探索版 MyGO 工程');
       if (current === previous) return;
       previous?.clear(owner);
       previous = current;
@@ -75,12 +77,18 @@ export default function SetSceneMotion({ sentence, onSubmit, targetPath, extraOp
     setOpen(false);
     onDismiss?.();
     EditorPreviewClient.sendSyncScene({
-      scenePath: targetPath, lineNumber: endLine + 1, lineCommandString: `${kind}:`,
+      scenePath: targetPath, lineNumber: startLine + 1,
+      lineCommandString: sceneMotionSentence(kind, savedConfig, next, sentence),
       force: true, settleMode: 'immediate',
     });
   };
   const save = (config: SceneMotionConfig, goNext: boolean) => {
-    onSubmit(sceneMotionSentence(kind, config, goNext, sentence), true);
+    const line = sceneMotionSentence(kind, config, goNext, sentence);
+    onSubmit(line);
+    EditorPreviewClient.sendSyncScene({
+      scenePath: targetPath, lineNumber: startLine + 1, lineCommandString: line,
+      force: true, settleMode: 'immediate',
+    });
   };
   const presetConfig = (overrides: Partial<SceneMotionConfig>, base: SceneMotionConfig) => {
     if ('target' in base) return { ...defaultWindConfig, ...overrides, target: base.target, direction: base.direction };

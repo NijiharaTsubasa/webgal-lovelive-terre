@@ -43,6 +43,14 @@ describe('cinematic project presets', () => {
     expect(Object.keys(document.presets[0].transform)).toEqual(['brightness', 'contrast']);
   });
 
+  it('preserves existing duplicate names and long IDs when editing another preset', async () => {
+    const saved = [preset('1'.repeat(210), '夕暮'), preset('2', '夕暮'), preset('3', ' 初夜 ')];
+    await writeFile(join(directory, fileName), JSON.stringify({ version: 1, presets: saved }));
+    const next = [...saved, preset('4', '初夜')];
+    expect((await write(saved, next)).presets).toEqual(next);
+    await expect(write(next, [...next, preset('5', '初夜')])).rejects.toMatchObject({ status: 400 });
+  });
+
   it('rejects conflicting writers and accepts the same update again', async () => {
     const original = preset('1', '夕暮');
     const updated = { ...original, transform: { contrast: 1.5, brightness: 0.4 } };

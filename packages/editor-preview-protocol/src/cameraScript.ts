@@ -2,8 +2,6 @@ const cameraHead = /^[^\S\r\n]*setCamera[^\S\r\n]*:[^\S\r\n]*/;
 const lightingHead = /^[^\S\r\n]*setLighting[^\S\r\n]*:[^\S\r\n]*/;
 const handheldHead = /^[^\S\r\n]*setHandheld[^\S\r\n]*:[^\S\r\n]*/;
 const windHead = /^[^\S\r\n]*setWind[^\S\r\n]*:[^\S\r\n]*/;
-const nextCommand = /^[^\S\r\n]*[A-Za-z_][\w]*[^\S\r\n]*:/;
-
 interface CameraPayload {
   start: number;
   end: number;
@@ -37,84 +35,120 @@ function jsonPayload(line: string, command: RegExp): CameraPayload | undefined {
   const head = command.exec(line);
   if (!head) return undefined;
   const start = head[0].length;
-  const first = line[start];
-  if (first !== '{' && first !== '[' && first !== '"') return { start, end: -1 };
-  const stack: string[] = [];
-  let quoted = first === '"';
-  let escaped = false;
-  for (let index = start + (quoted ? 1 : 0); index < line.length; index += 1) {
-    const char = line[index];
-    if (quoted) {
-      if (escaped) escaped = false;
-      else if (char === '\\') escaped = true;
-      else if (char === '"') {
-        quoted = false;
-        if (first === '"' && stack.length === 0) return { start, end: index + 1 };
-      }
-    } else if (char === '"') quoted = true;
-    else if (char === '{' || char === '[') stack.push(char);
-    else if (char === '}' || char === ']') {
-      if (stack.pop() !== (char === '}' ? '{' : '[')) break;
-      if (stack.length === 0) return { start, end: index + 1 };
-    }
-  }
-  return { start, end: -1 };
+  return { start, end: scanLightingJsonEnd(line, start) };
 }
 
-/** Delegate script arguments and line placeholders to the host parser. */
-export function parseCameraSceneText<T extends { sentenceList: { startLine: number; content: string }[] }>(
-  scene: string,
-  parse: (source: string) => T,
-): T {
-  if (!structuredCommands.some(({ command }) => scene.includes(command))) return parse(scene);
-  const lines = scene.split(/\r\n|\n|\r/);
-  const payloads = new Map<number, string>();
-  for (let index = 0; index < lines.length; index += 1) {
-    const first = lines[index];
-    let raw = first;
-    const structured = structuredCommands.find(({ head }) => head.test(first));
-    if (!structured) continue;
-    const { command, head, lineLimit, maxSize } = structured;
-    let payload = jsonPayload(raw, head)!;
-    let lastLine = index;
-    if (raw[payload.start] === '{' && payload.end < 0) {
-      for (let next = index + 1; next < lines.length && next <= index + lineLimit; next += 1) {
-        if (nextCommand.test(lines[next])) break;
-        raw = `${raw.replace(/\\$/, '')}\n${lines[next]}`;
-        if (raw.length > maxSize) break;
-        payload = jsonPayload(raw, head)!;
-        if (payload.end >= 0) {
-          lastLine = next;
+interface JsonScan {
+  first?: string;
+  invalid?: boolean;
+  quoted?: boolean;
+  escaped?: boolean;
+  stack?: string[];
+}
+
+function scanLightingJsonEnd(text: string, start = 0, state?: JsonScan) {
+  const first = state?.first ?? text[start];
+  if (state?.invalid || first !== '{' && first !== '[' && first !== '"') return -1;
+  const stack: string[] = state?.stack || [];
+  let quoted = state?.quoted ?? first === '"';
+  let escaped = state?.escaped || false;
+  const begin = state?.first === undefined ? start + (quoted ? 1 : 0) : start;
+  for (let index = begin; index < text.length; index += 1) {
+    const character = text[index];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') {
+        quoted = false;
+        if (first === '"' && stack.length === 0) return index + 1;
+      }
+      continue;
+    }
+    if (character === '"') quoted = true;
+    else if (character === '{' || character === '[') stack.push(character);
+    else if (character === '}' || character === ']') {
+      const opening = stack.pop();
+      if ((character === '}' && opening !== '{') || (character === ']' && opening !== '[')) { if (state) state.invalid = true; return -1; }
+      if (stack.length === 0) return index + 1;
+    }
+  }
+  if (state) Object.assign(state, {first, stack, quoted, escaped});
+  return -1;
+}
+
+function splitLightingComment(text: string) {
+  let escaped = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (escaped) { escaped = false; continue; }
+    if (character === '\\') { escaped = true; continue; }
+    if (character === ';') return [text.slice(0, index), text.slice(index + 1)];
+  }
+  return [text, ''];
+}
+
+let scenePreprocessSource: string | undefined;
+let scenePreprocessResult: string;
+
+export function prepareCameraSceneText(scene: string, fold: (source: string) => string): string {
+  if (scene === scenePreprocessSource) return scenePreprocessResult;
+  const lines = scene.replace(/\r/g, '').split('\n');
+  for (const lighting of [false, true]) {
+    for (let index = 0; index < lines.length; index++) {
+      const command = structuredCommands.find(({ head }) => (head === lightingHead) === lighting && head.test(lines[index]));
+      if (!command) continue;
+      const first = lines[index].replace(command.head, '');
+      const scan: JsonScan = {};
+      if (!first.startsWith('{') || scanLightingJsonEnd(first, 0, scan) >= 0) continue;
+      let length = first.length;
+      let end = index;
+      for (let next = index + 1; next < lines.length && next <= index + command.lineLimit; next++) {
+        if (/^[A-Za-z_][\w]*\s*:/.test(lines[next].trim())) break;
+        length += 1 + lines[next].length;
+        if (length > command.maxSize) break;
+        if (scanLightingJsonEnd('\n' + lines[next], 0, scan) >= 0) {
+          end = next;
           break;
         }
       }
-      if (lastLine === index) {
-        raw = first;
-        payload = jsonPayload(first, head)!;
+      for (let join = index; join < end; join++) {
+        if (!lines[join].endsWith('\\')) lines[join] += '\\';
       }
+      index = end;
     }
-    let content = raw.slice(payload.start, payload.end < 0 ? undefined : payload.end);
-    let tail = payload.end < 0 ? '' : raw.slice(payload.end);
-    const suffix = /^(.*?)(?<!\\)(;.*)?$/.exec(tail);
-    if (suffix?.[1].trim() && !suffix[1].trimStart().startsWith('-')) {
-      content += suffix[1];
-      tail = suffix[2] ?? '';
-    }
-    payloads.set(index, content.trim());
-    // Compact only the substitute. Restore the authored payload after parsing so quotes, spaces and delimiters survive.
-    if (lastLine === index) lines[index] = `${command}:{}${tail}`;
-    else {
-      lines[index] = `${command}:{}\\`;
-      for (let next = index + 1; next < lastLine; next += 1) lines[next] = '\\';
-      // Leading space plus '-' already marks a continuation in the host parser.
-      lines[lastLine] = tail.trimStart().startsWith('-') ? `\t${tail.trimStart()}` : tail;
-    }
-    index = lastLine;
   }
+  scenePreprocessResult = fold(lines.join('\n'));
+  scenePreprocessSource = scene;
+  return scenePreprocessResult;
+}
+
+/** Preserve structured bodies while the installed WebGAL parser reads arguments and line placeholders. */
+export function parseCameraSceneText<T extends { sentenceList: { startLine: number; content: string; inlineComment: string }[] }>(
+  scene: string,
+  parse: (source: string) => T,
+  fold: (source: string) => string,
+): T {
+  if (!structuredCommands.some(({ command }) => scene.includes(command))) return parse(scene);
+  const lines = prepareCameraSceneText(scene, fold).split('\n');
+  const payloads = new Map<number, { content: string; inlineComment: string }>();
+  lines.forEach((line, index) => {
+    // A continuation placeholder may end in a literal backslash. Avoid joining it again in the host parser.
+    if (line.endsWith('\\')) lines[index] += ' ';
+    const structured = structuredCommands.find(({ head }) => head.test(line));
+    if (!structured) return;
+    const { start, end } = jsonPayload(line, structured.head)!;
+    let content = line.slice(start, end < 0 ? undefined : end).trim();
+    const [remainder, comment] = splitLightingComment(end < 0 ? '' : line.slice(end));
+    const args = remainder.trimStart().startsWith('-') ? remainder : '';
+    if (!args && remainder.trim()) content += remainder;
+    payloads.set(index, { content, inlineComment: comment.trim() });
+    // The host strips one backslash before each escaped semicolon.
+    lines[index] = structured.command + ':{}' + args.replace(/;/g, '\\;') + ' ';
+  });
   const parsed = parse(lines.join('\n'));
   for (const sentence of parsed.sentenceList) {
     const payload = payloads.get(sentence.startLine);
-    if (payload !== undefined) sentence.content = payload;
+    if (payload) Object.assign(sentence, payload);
   }
   return parsed;
 }

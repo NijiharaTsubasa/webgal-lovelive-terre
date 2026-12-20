@@ -1,5 +1,5 @@
 import type { ISentence } from 'webgal-parser/src/interface/sceneInterface';
-import { combineSubmitString } from '@/utils/combineSubmitString';
+import { combineFigureString as combineSubmitString } from '@/utils/combineSubmitString';
 import { getArgByKey } from './getArgByKey';
 import type { FigurePose, PoseModelData } from './figurePose';
 
@@ -54,14 +54,6 @@ export function readSceneMotionConfig(kind: SceneMotionKind, content: string) {
   return config;
 }
 
-export function writeHandheldSentence(content: string, args: ISentence['args'], comment: string) {
-  return writeMotionSentence('setHandheld', content, args, comment);
-}
-
-export function writeWindSentence(content: string, args: ISentence['args'], comment: string) {
-  return writeMotionSentence('setWind', content, args, comment);
-}
-
 function writeMotionSentence(kind: SceneMotionKind, content: string, args: ISentence['args'], comment: string) {
   const suffix = args.map(({ key, value }) => value === true ? ` -${key}` : value === false ? '' : ` -${key}=${value}`).join('');
   return `${kind}:${content}${suffix};${comment ? ` ${comment}` : ''}`;
@@ -92,18 +84,16 @@ export interface WalkDraft {
   scale: boolean;
   x: number;
   y: number;
-  sideAuthored: boolean;
-  raw?: string;
+  legacy: boolean;
 }
 
 export function readWalkDraft(raw: string): WalkDraft {
-  const mode = !raw || raw === 'inherit' ? '' : raw === 'off' ? 'off' : 'on';
-  const [amplitude, rate, x = 0, y = 0, side] = raw.split(',').map(Number);
-  const valid = mode === 'on' && [amplitude, rate, x, y, side ?? 0].every(Number.isFinite) &&
-    rate > 0 && x > -100 && y > -100 && (side !== undefined || amplitude >= 0);
+  const walk = raw === 'inherit' ? '' : raw;
+  const values = walk.split(',').map(Number);
   return {
-    mode, raw, side: valid ? (side ?? 0) : 0, dy: valid ? -amplitude : -8, rate: valid ? rate : 2.5,
-    scale: valid && Boolean(x || y), x: valid ? x : 0, y: valid ? y : 0, sideAuthored: valid && side !== undefined,
+    mode: !walk ? '' : walk === 'off' ? 'off' : 'on',
+    side: values[4] || 0, dy: values.length >= 2 ? -values[0] : -8, rate: values[1] ?? 2.5,
+    scale: Boolean(values[2] || values[3]), x: values[2] || 0, y: values[3] || 0, legacy: values.length === 4,
   };
 }
 
@@ -111,15 +101,16 @@ export function walkPreview(draft: WalkDraft) {
   if (draft.mode === '') return 'inherit' as const;
   if (draft.mode === 'off') return null;
   const tuple = [-draft.dy, draft.rate, draft.scale ? draft.x : 0, draft.scale ? draft.y : 0];
-  if (draft.sideAuthored) tuple.push(draft.side);
+  if (!draft.legacy) tuple.push(draft.side);
   return tuple;
 }
 
 export function walkSentence(draft: WalkDraft, file: string, sentence: ISentence) {
   const value = walkPreview(draft);
-  const walk = draft.raw ?? (Array.isArray(value) ? value.join(',') : value === null ? 'off' : '');
+  const walk = Array.isArray(value) ? value.join(',') : value === null ? 'off' : '';
   // A motion-only figure statement needs an argument to retain its update-in-place meaning.
-  const motionOnly = !file && !getArgByKey(sentence, 'hairColor') && !getArgByKey(sentence, 'irisColor');
+  const motionOnly = !file && !['hairColor', 'irisColor', 'skinColor', 'clothColor', 'eyeLight', 'eyeBeam', 'bfxPose']
+    .some(key => getArgByKey(sentence, key));
   return combineSubmitString(sentence.commandRaw, file, sentence.args,
     [{ key: 'walk', value: walk || (motionOnly ? 'inherit' : '') }], sentence.inlineComment);
 }
@@ -131,7 +122,7 @@ export const gradientPresets: ReadonlyArray<readonly [string, readonly string[]]
 ];
 
 const solidColor = /^#[\da-f]{6}$/i;
-const fixedGradient = /^grad(?:,\d+(?:\.\d+)?)?(?:,#[\da-f]{6}){2,5}$/i;
+const fixedGradient = /^grad(?:,[+-]?(?:\d+(?:\.\d*)?|\.\d+))?(?:,#[\da-f]{6}){2,5}$/i;
 
 export interface FigureColorDraft {
   mode: '' | 'on' | 'off' | 'unsupported';
@@ -224,6 +215,7 @@ export interface FigureColorVisiblePart extends FigureColorPart {
 }
 
 export interface FigureColorParts {
+  stale?: boolean;
   source: string;
   image: HTMLCanvasElement;
   models: Array<{ shape: string; rows: FigureColorPart[] }>;

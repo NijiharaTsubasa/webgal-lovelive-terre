@@ -17,8 +17,8 @@ import { parseWebgalScene } from '../../util/webgal-parser';
  */
 
 /** 解析整篇文档，只返回真正的语句（跳过续行占位） */
-export function parseSentences(text: string, uri: string): ISentence[] {
-  const scene: IScene = parseWebgalScene(text, 'scene.txt', uri);
+export function parseSentences(text: string, uri: string, extended = true): ISentence[] {
+  const scene: IScene = parseWebgalScene(text, 'scene.txt', uri, extended);
   return scene.sentenceList.filter((sentence) => !sentence.isLineBreakHolder);
 }
 

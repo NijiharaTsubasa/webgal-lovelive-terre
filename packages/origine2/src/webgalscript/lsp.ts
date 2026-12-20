@@ -104,7 +104,9 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
 
       return {
         suggestions: commandNames
-          .filter((name) => extendedStageCommands.has(name) ? hasExtendedStageFeatures() : !state.ready)
+          .filter((name) => extendedStageCommands.has(name)
+            ? hasExtendedStageFeatures() && (!state.ready || name === 'setCamera' || name === 'setLighting')
+            : !state.ready)
           .map((name) => ({
             label: name,
             kind: monaco.languages.CompletionItemKind.Function,

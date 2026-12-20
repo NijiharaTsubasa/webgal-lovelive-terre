@@ -104,6 +104,7 @@ function resolveSentencesAtCursor(
   params: CompletionParams,
   sentence: ISentence | undefined,
   linePrefix: string,
+  extended: boolean,
 ): ISentence[] {
   if (sentence && sentence.startLine !== params.position.line) {
     return [sentence];
@@ -113,6 +114,7 @@ function resolveSentencesAtCursor(
     linePrefix,
     'scene.txt',
     params.textDocument.uri,
+    extended,
   );
   return scene.sentenceList;
 }
@@ -136,8 +138,8 @@ export async function complete(
     end: position,
   });
 
-  const sentence = findSentenceByLine(parseSentences(document.getText(), params.textDocument.uri), position.line);
-  if ((!sentence || sentence.startLine === position.line) && /^\s*\w*$/.test(line)) return getCommands(extendedStageFeatures);
+  const sentence = findSentenceByLine(parseSentences(document.getText(), params.textDocument.uri, extendedStageFeatures), position.line);
+  if ((!sentence || sentence.startLine === position.line) && /^\s*\w*$/.test(line)) return getCommands();
   const locatePayload = structuredPayloads[sentence?.command];
   if (sentence && locatePayload) {
     if (!extendedStageFeatures) return [];
@@ -163,7 +165,7 @@ export async function complete(
 
   // FIXME: Known bug: `getUserInput` returns commandType 0 (say)
   // FIXME: Known bug: `setTransition` returns commandType 0 (say)
-  const sentences = resolveSentencesAtCursor(params, sentence, line);
+  const sentences = resolveSentencesAtCursor(params, sentence, line, extendedStageFeatures);
 
   // Currently, there SHOULD be only one sentence. But we still handle
   // potential modifications to the language specification.

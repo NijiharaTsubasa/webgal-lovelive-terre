@@ -74,7 +74,7 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
       const id = action === 'new' ? `project-${createId()}` : editing;
       await mutate(writeProjectFilters(project, url, (latest) => {
         if (!filter) return latest.filter((preset) => preset.id !== id);
-        if (latest.some((preset) => preset.name.trim() === label && preset.category === presetCategory && preset.id !== id)) {
+        if (latest.some((preset) => preset.name === label && preset.category === presetCategory && preset.id !== id)) {
           throw new Error(t`同一分类下已有这个名称，请改名或更新原预设`);
         }
         if (action === 'update' && !latest.some((preset) => preset.id === id)) {

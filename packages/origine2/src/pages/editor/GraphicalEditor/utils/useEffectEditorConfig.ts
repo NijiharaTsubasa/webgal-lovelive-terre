@@ -42,7 +42,9 @@ export type EffectKey =
   | 'reflectionFilm'
   | 'glitchFilm'
   | 'rgbFilm'
-  | 'godrayFilm';
+  | 'godrayFilm'
+  | 'shockwaveFilter'
+  | 'radiusAlphaFilter';
 
 export interface EffectSliderConfig {
   min: number;
@@ -110,6 +112,8 @@ export const useEffectEditorConfig = () => {
       glitchFilm: { path: 'glitchFilm', label: t`故障电影滤镜`, type: 'dropdown' },
       rgbFilm: { path: 'rgbFilm', label: t`RGB电影滤镜`, type: 'dropdown' },
       godrayFilm: { path: 'godrayFilm', label: t`光辉电影滤镜`, type: 'dropdown' },
+      shockwaveFilter: { path: 'shockwaveFilter' },
+      radiusAlphaFilter: { path: 'radiusAlphaFilter' },
     } as const;
     /** 效果参数的分组配置（按功能分类展示） */
     const fieldGroups = [

@@ -216,9 +216,11 @@ export function createWsConnection(
     const settings = await getDocumentSettings(textDocument.uri);
     // connection.console.log(JSON.stringify(settings));
 
+    const engine = await projectEngine;
     const diagnostics: Diagnostic[] = collectDiagnostics(
       textDocument.getText(),
       textDocument.uri,
+      engine === 'lovelive' || engine === 'beifeng',
     );
 
     // Send the computed diagnostics to VS Code.

@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react';
 import { getArgByKey } from '../utils/getArgByKey';
 import { readWalkDraft, walkPresets, walkPreview, walkSentence } from '../utils/sceneMotionEditor';
 import { useFigureMotionPreview } from '../utils/useFigureMotionPreview';
-import type { WalkDraft } from '../utils/sceneMotionEditor';
+import { FigureColorControl } from './FigureColorControl';
+import { colorPreview } from '../utils/sceneMotionEditor';
+import type { ColorDraft, WalkDraft } from '../utils/sceneMotionEditor';
 import type { ISentenceEditorProps } from '../SentenceEditor';
 import CommonOptions from './CommonOption';
 import { SceneMotionRange } from './SceneMotionRange';
@@ -11,16 +13,20 @@ import styles from '../SentenceEditor/sceneMotion.module.scss';
 
 const modes = [['', '沿用'], ['on', '开启'], ['off', '停止']] as const;
 
-export function FigureWalkControl({
-  sentence, targetPath, onSubmit, file,
-}: Pick<ISentenceEditorProps, 'sentence' | 'targetPath' | 'onSubmit'> & { file: string }) {
+export function FigureMotionControls({
+  sentence, targetPath, onSubmit, file, supportsColor, children,
+}: Pick<ISentenceEditorProps, 'sentence' | 'targetPath' | 'onSubmit'> & {
+  file: string; supportsColor: boolean; children: React.ReactNode;
+}) {
   const raw = String(getArgByKey(sentence, 'walk'));
-  const [draft, setDraft] = useState<WalkDraft | null>(null);
-  const values = useMemo(() => draft && { bfxWalk: walkPreview(draft) }, [draft]);
-  const { status, target } = useFigureMotionPreview(sentence, targetPath, file, values);
+  const [current, setDraft] = useState<WalkDraft | ColorDraft | null>(null);
+  const draft = current && 'mode' in current ? current : null;
+  const color = current && 'hairColor' in current ? current : null;
+  const values = useMemo(() => draft ? { bfxWalk: walkPreview(draft) } : color && colorPreview(color), [draft, color]);
+  const { status, target } = useFigureMotionPreview(sentence, targetPath, file, values, Boolean(draft));
 
-  const change = (fields: Partial<WalkDraft>) => setDraft(current =>
-    current && { ...current, ...fields, sideAuthored: true, raw: undefined });
+  const change = (fields: Partial<WalkDraft>) => setDraft(old =>
+    old && 'mode' in old ? { ...old, ...fields, legacy: false } : old);
   const range = (
     key: 'side' | 'dy' | 'rate' | 'x' | 'y', label: string, unit: string,
     min: number, max: number, inputMin: number, inputMax: number,
@@ -43,13 +49,13 @@ export function FigureWalkControl({
           <div className={styles.segments}>
             {modes.map(([mode, label]) => <Button key={mode} type="button" size="small"
               appearance={draft.mode === mode ? 'primary' : 'subtle'} aria-pressed={draft.mode === mode}
-              onClick={() => { if (draft.mode !== mode) change({ mode }); }}>{label}</Button>)}
+              onClick={() => change({ mode })}>{label}</Button>)}
           </div>
           <section className={styles.walkSection}>
             <h3>步态预设</h3>
             <div className={styles.actions}>
               {walkPresets.map(([label, side, dy, rate]) => {
-                const selected = draft.mode === 'on' && draft.sideAuthored && !draft.scale &&
+                const selected = draft.mode === 'on' && !draft.legacy && !draft.scale &&
                   side === draft.side && dy === draft.dy && rate === draft.rate;
                 return <Button key={label} size="small" appearance={selected ? 'primary' : 'secondary'}
                   aria-pressed={selected} onClick={() => change({ mode: 'on', side, dy, rate, scale: false, x: 0, y: 0 })}>{label}</Button>;
@@ -83,5 +89,8 @@ export function FigureWalkControl({
         </footer>
       </DialogSurface>
     </Dialog>}
+    {children}
+    {supportsColor && <FigureColorControl sentence={sentence} onSubmit={onSubmit} file={file}
+      draft={color} setDraft={setDraft} status={status} target={target} />}
   </>;
 }

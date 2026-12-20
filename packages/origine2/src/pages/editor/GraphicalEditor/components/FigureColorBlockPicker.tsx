@@ -49,7 +49,8 @@ export function FigureColorBlockPicker({ data, target, region, onClose, onSelect
   const [plain, setPlain] = useState(false);
   const [reveal, setReveal] = useState(false);
   const [selection, setSelection] = useState({ hits: [] as FigureColorVisiblePart[], at: 0, focusX: .5, focusY: .5 });
-  const [error, setError] = useState(region && !blocks.size ? '原选块与当前立绘不匹配，请重新点选。' : '');
+  const [error, setError] = useState(region && !blocks.size ? '原选块与当前立绘不匹配，请重新点选。' :
+    data.stale ? '模型结构已变化，未套用不匹配的校准。' : '');
   const selected = selection.hits[selection.at];
 
   function toggleBlocks(items: FigureColorPart[]) {

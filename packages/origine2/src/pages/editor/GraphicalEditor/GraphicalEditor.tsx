@@ -11,6 +11,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { EditorPreviewClient, normalizeSceneName } from "../../../utils/editorPreviewClient";
 import { mergeToString, replaceLineRange, splitToArray } from "./utils/sceneTextProcessor";
+import { prepareCameraSceneText } from '@webgal/editor-preview-protocol';
 import { sceneTextPreProcess } from "webgal-parser";
 import styles from "./graphicalEditor.module.scss";
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
@@ -31,7 +32,7 @@ import { getArgByKey } from "./utils/getArgByKey";
 import type { DragStart, DraggableProvided, DropResult } from '@hello-pangea/dnd';
 
 function effectEditSettleMode(command: string) {
-  return /^\s*(changeBg|changeFigure|setTransform|setTempAnimation|setHandheld|setWind)\s*[:;]/.test(command) ? 'immediate' : undefined;
+  return /^\s*(changeBg|changeFigure|setTransform|setTempAnimation)\s*[:;]/.test(command) ? 'immediate' : undefined;
 }
 
 interface IGraphicalEditorProps {
@@ -146,9 +147,10 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
 
   const mergedSceneText = useMemo(() => mergeToString(sentenceData.map(item => item.content)), [sentenceData]);
 
+  const extended = useExtendedStageFeatures();
   const parsedScene = useMemo(
     () => mergedSceneText === "" ? { sentenceList: [] } : parseScene(mergedSceneText),
-    [mergedSceneText]
+    [mergedSceneText, extended]
   );
 
   /**
@@ -161,7 +163,6 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
   );
 
   const quickEnabled = useQuickFigureEditing();
-  const extended = useExtendedStageFeatures();
   const grouped = useMemo(() => !quickEnabled ? null : groupFigures(source, sentenceData, extended),
     [quickEnabled, source, sentenceData, extended]);
   const sentences = grouped?.rows ?? source;
@@ -181,7 +182,9 @@ export default function GraphicalEditor(props: IGraphicalEditorProps) {
    * 预处理后的行：多行语句的内容全部折叠到它的首行。
    * 按文本改写参数的编辑器（如 SentenceArgOption）拿到的是这份折叠后的单行。
    */
-  const foldedLines = useMemo(() => splitToArray(sceneTextPreProcess(mergedSceneText)), [mergedSceneText]);
+  const foldedLines = useMemo(() => splitToArray(extended
+    ? prepareCameraSceneText(mergedSceneText, sceneTextPreProcess)
+    : sceneTextPreProcess(mergedSceneText)), [mergedSceneText, extended]);
 
   /**
    * 写回场景，并让预览执行到刚编辑的语句。

@@ -15,9 +15,9 @@ const RESERVED_BOOLEAN_ARG_KEYS = new Set(['next', 'continue']);
 /**
  * 整篇文档的诊断。规则按语句维度组织，后续规则同样追加到 collectSentenceDiagnostics。
  */
-export function collectDiagnostics(text: string, uri: string): Diagnostic[] {
+export function collectDiagnostics(text: string, uri: string, extended = false): Diagnostic[] {
   const lines = text.split(/\r\n|\r|\n/);
-  return parseSentences(text, uri).flatMap((sentence) =>
+  return parseSentences(text, uri, extended).flatMap((sentence) =>
     collectSentenceDiagnostics(sentence, lines),
   );
 }

@@ -1,7 +1,7 @@
 import CommonOptions from "../components/CommonOption";
 import { CinematicFilterControl } from "../components/CinematicFilterControl";
-import { FigureWalkControl } from '../components/FigureWalkControl';
-import { FigureColorControl } from '../components/FigureColorControl';
+import { readColorDraft } from '../utils/sceneMotionEditor';
+import { FigureMotionControls } from '../components/FigureWalkControl';
 import { FigurePoseControl } from '../components/FigurePoseControl';
 import { ISentenceEditorProps } from "./index";
 import styles from "./sentenceEditor.module.scss";
@@ -17,7 +17,7 @@ import { Button, Combobox, Dialog, DialogActions, DialogBody, DialogContent, Dia
 import useEditorStore from "@/store/useEditorStore";
 import { t } from "@lingui/macro";
 import WheelDropdown from "@/pages/editor/GraphicalEditor/components/WheelDropdown";
-import { combineSubmitString } from "@/utils/combineSubmitString";
+import { combineFigureString, combineSubmitString } from "@/utils/combineSubmitString";
 import { extNameMap } from "../../ChooseFile/chooseFileConfig";
 import SearchableCascader from "@/pages/editor/GraphicalEditor/components/SearchableCascader";
 import { useEaseTypeOptions } from "@/hooks/useEaseTypeOptions";
@@ -31,7 +31,7 @@ import GltfExpressionPicker from '@/components/gltf/GltfExpressionPicker';
 import useGltfCatalog, { GltfCatalogEnabledContext } from '@/hooks/gltf/useGltfCatalog';
 import GltfFigurePicker from '@/components/gltf/GltfFigurePicker';
 import { splitFigureConfigs, figurePartConfig } from '@/utils/gltf/figureComposition';
-import { useBeifengEngine, useExtendedStageFeatures } from '@/utils/projectEngine';
+import { isFigureUpdateOnly, useBeifengEngine, useExtendedStageFeatures } from '@/utils/projectEngine';
 import { writeExit } from '../utils/quickFigure';
 import { QuickFigureContext } from '../utils/quickFigureContext';
 import { parseTransformObject } from '../utils/cinematicFilters';
@@ -131,6 +131,36 @@ function FigureSliderOption({
   </CommonOptions>;
 }
 
+function beifengFigureOptions(optionList: string[], value: string, kind: 'motion' | 'expression') {
+  const prefix = kind === 'expression' ? '其他角色表情/' : '其他角色动作/';
+  const partial = '（部分适配）';
+  const groups = new Map<string, string[]>(), originalValues = new Map<string, string>(), displayValues = new Map<string, string>();
+  const family = (key: string) => {
+    const parts = key.split('/');
+    return parts.slice(0, 3).map(part => part.endsWith(partial) ? part.slice(0, -partial.length) : part).join('/');
+  };
+  const rank = (key: string) => {
+    const costume = (key.split('/')[3] || '').replace(partial, '');
+    return (key.endsWith(partial) ? 100 : 0) +
+      (!costume || costume === 'casual_spring_01' ? 0 : costume.startsWith('casual_spring_01') ? 1 : costume.startsWith('school_') ? 2 : 3);
+  };
+  for (const key of optionList) {
+    if (!key.startsWith('借用/')) { originalValues.set(key, key); displayValues.set(key, key); continue; }
+    const group = family(key);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(key);
+  }
+  for (const [group, variants] of groups) {
+    // Opening an old scene must not silently replace its previously saved take.
+    const chosen = variants.includes(value) ? value : variants.reduce((best, key) => rank(key) < rank(best) ? key : best);
+    const label = prefix + group.slice('借用/'.length) + (chosen.endsWith(partial) ? partial : '');
+    originalValues.set(label, chosen);
+    for (const variant of variants) displayValues.set(variant, label);
+  }
+  const displayValue = displayValues.get(value) ?? (typeof value === 'string' && value.startsWith('借用/') ?
+    prefix + family(value).slice('借用/'.length) + (value.endsWith(partial) ? partial : '') : value);
+  return {optionList: Array.from(originalValues.keys()), value: displayValue, originalValues};
+}
 // eslint-disable-next-line complexity
 export default function ChangeFigure(props: ISentenceEditorProps) {
   const gameDir = useEditorStore.use.subPage();
@@ -151,10 +181,12 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   // webgal-parser folds both "none" and an omitted file into ''. 北风 1.2 distinguishes them.
   const beifeng = useBeifengEngine();
   const explicitNone = (beifeng || exiting) && !props.sentence.content && /^[^:]*:\s*none(?=\s*(?:-|;|$))/.test(props.rawSentence ?? '');
-  const updateOnly = beifeng && !props.sentence.content && !explicitNone && props.sentence.args.some(({ key }) =>
-    ['walk', 'hairColor', 'irisColor', 'skinColor', 'clothColor', 'eyeLight', 'eyeBeam', 'bfxPose'].includes(key));
+  const clearArg = getArgByKey(props.sentence, 'clear');
+  const clear = useValue(beifeng
+    ? typeof clearArg === 'number' ? clearArg !== 0 : String(clearArg).trim().toLowerCase() === 'true'
+    : clearArg === true);
+  const updateOnly = beifeng && !clear.value && !props.sentence.content && !explicitNone && isFigureUpdateOnly(props.sentence.args);
   const isNoFile = !updateOnly && (props.sentence.content === "" || props.sentence.content === "none");
-  const clear = useValue(getArgByKey(props.sentence, "clear") === true);
   const id = useValue(getArgByKey(props.sentence, "id").toString() ?? "");
   const idDraft = useValue<string | null>(null);
   const customPosition = useValue(false);
@@ -394,6 +426,8 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   };
 
   // 载入 motions / expressions（支持 .jsonl / .json / spine / .wmdl）
+  const [metadataRetry, setMetadataRetry] = useState(0);
+  const [metadataStatus, setMetadataStatus] = useState('读取中…');
   const loadedFigure = useRef<string | null>(null);
   const adapterRegistryKey = JSON.stringify(gltfCatalog.resources
     .filter(entry => entry.type === 'garupa-expression-adapter')
@@ -440,10 +474,12 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           if (controller.signal.aborted) return;
           const modelOptions = gltfFigureOptions(response.data, []);
           if (!modelOptions) {
+            if (extended) setMetadataStatus('ready');
             setIsConfigLive2D(!!response.data?.motions || !!response.data?.FileReferences);
             if (response.data?.FileReferences?.Moc || typeof response.data?.model === 'string') setNativeColorFile(pathRaw);
-            setL2dMotionsList(Object.keys(response.data?.motions ?? {}));
-            setL2dExpressionsList((response.data?.expressions ?? []).map((entry: { name: string }) => entry.name));
+            setL2dMotionsList(Object.keys(response.data?.motions ?? response.data?.FileReferences?.Motions ?? {}));
+            setL2dExpressionsList((response.data?.expressions ?? response.data?.FileReferences?.Expressions ?? []).map(
+              (entry: { name?: string; Name: string }) => entry.name ?? entry.Name));
             return;
           }
           setGltfFile(pathRaw);
@@ -473,32 +509,57 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
       return cleanup;
     }
 
+    if (!isJsonlPath(pathRaw) && !pathLower.endsWith('.json') && !pathLower.includes('.json?') &&
+        !pathLower.endsWith('.wmdl')) return cleanup;
+    const options = requestOptions;
+    if (extended) setMetadataStatus('读取中…');
+    const timeout = extended ? window.setTimeout(() => {
+      controller.abort();
+      setMetadataStatus('模型选项读取超时');
+    }, 15000) : undefined;
+    const cancelRead = () => {
+      window.clearTimeout(timeout);
+      cleanup();
+    };
+    const ready = () => {
+      window.clearTimeout(timeout);
+      if (extended && !controller.signal.aborted) setMetadataStatus('ready');
+    };
+    const fail = (error: unknown) => {
+      window.clearTimeout(timeout);
+      if (controller.signal.aborted) return;
+      if (extended) setMetadataStatus('模型选项读取失败：' + (error instanceof Error ? error.message : String(error)));
+      else console.warn('Figure could not be read:', error);
+    };
+
     // JSONL
     if (isJsonlPath(pathRaw)) {
       setIsJsonlFormat(true);
       const url = `/games/${gameDir}/game/figure/${pathRaw}`;
       axios
-        .get(url, { responseType: "text", ...requestOptions })
+        .get(url, { responseType: "text", ...options })
         .then((resp) => {
           if (controller.signal.aborted) return;
           const { motions, expressions } = parseJsonlSummary(resp.data || "");
           setL2dMotionsList(motions);
           setL2dExpressionsList(expressions);
         })
-        .catch(() => {
+        .then(ready)
+        .catch(error => {
           if (controller.signal.aborted) return;
+          fail(error);
           setL2dMotionsList([]);
           setL2dExpressionsList([]);
         });
-      return cleanup;
+      return cancelRead;
     }
 
     // JSON（Live2D v2/v3 或 Spine JSON）
     if (pathLower.endsWith(".json") || pathLower.includes(".json?")) {
       const url = `/games/${gameDir}/game/figure/${pathRaw}`;
-      axios.get(url, requestOptions).then((resp) => {
+      axios.get(url, options).then((resp) => {
         if (controller.signal.aborted) return;
-        const data = resp.data;
+        const data = extended && typeof resp.data === 'string' ? JSON.parse(resp.data) : resp.data;
 
         // 检测是否为 Spine JSON 格式
         if (data?.animations) {
@@ -540,15 +601,15 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           );
           setL2dExpressionsList((exps || []).sort((a, b) => a.localeCompare(b)));
         }
-      }).catch(error => { if (!controller.signal.aborted) console.warn('Figure could not be read:', error); });
+      }).then(ready, fail);
     }
 
     // WMDL (L2DW 新版模型配置文件)
     if (pathLower.endsWith(".wmdl")) {
       const url = `/games/${gameDir}/game/figure/${pathRaw}`;
-      axios.get(url, requestOptions).then((resp) => {
+      axios.get(url, options).then((resp) => {
         if (controller.signal.aborted) return;
-        const wmdlData = resp.data;
+        const wmdlData = extended && typeof resp.data === 'string' ? JSON.parse(resp.data) : resp.data;
 
         if (wmdlData?.modelRelativePath) {
           const mainModelPath = String(wmdlData.modelRelativePath);
@@ -556,9 +617,9 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
           const mainModelUrl = `${dir}/${mainModelPath}`;
 
           // 进一步获取主模型文件，解析 motions 和 expressions
-          axios.get(mainModelUrl, requestOptions).then((modelResp) => {
+          return axios.get(mainModelUrl, options).then((modelResp) => {
             if (controller.signal.aborted) return;
-            const modelData = modelResp.data;
+            const modelData = extended && typeof modelResp.data === 'string' ? JSON.parse(modelResp.data) : modelResp.data;
             if (modelData?.motions) {
               const motions = Object.keys(modelData.motions);
               setL2dMotionsList(motions.sort((a, b) => a.localeCompare(b)));
@@ -567,12 +628,13 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
               const exps: string[] = (modelData.expressions as Array<{ name: string }>)?.map((e) => e.name);
               setL2dExpressionsList((exps || []).sort((a, b) => a.localeCompare(b)));
             }
-          }).catch(error => { if (!controller.signal.aborted) console.warn('WMDL model could not be read:', error); });
+          });
         }
-      }).catch(error => { if (!controller.signal.aborted) console.warn('WMDL could not be read:', error); });
+
+      }).then(ready, fail);
     }
-    return cleanup;
-  }, [figureFile.value, gameDir, selectedGltfEnabled, selectedAdapterRegistryKey]);
+    return cancelRead;
+  }, [figureFile.value, gameDir, selectedGltfEnabled, selectedAdapterRegistryKey, extended, metadataRetry]);
 
   useEffect(() => {
     if (!isGltfFormat) return;
@@ -604,10 +666,22 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
     const authoredDuration = acting && !json.value
       ? (getArgByKey(props.sentence, 'transform') ? '' : getArgByKey(props.sentence, 'duration'))
       : duration.value;
-    const submitString = combineSubmitString(
+    const file = figureFile.value || (explicitNone ? 'none' : '');
+    // A blank path updates the active figure. Only an explicit "none" removes it.
+    const colors = beifeng && file === 'none' ? readColorDraft(props.sentence) : undefined;
+    const keep = ({ key }: { key: string }) => {
+      if (!colors) return true;
+      if (key === 'hairColor' || key === 'irisColor') return colors[key].mode === 'unsupported';
+      if (key === 'colorDuration') return Boolean(colors.skinColor || colors.clothColor ||
+        colors.hairColor.mode === 'unsupported' || colors.irisColor.mode === 'unsupported');
+      return !['transform', 'enter', 'enterDuration', 'animationFlag', 'eyesOpen', 'eyesClose', 'mouthOpen',
+        'mouthHalfOpen', 'mouthClose', 'motion', 'expression', 'skin', 'bounds', 'blink', 'focus',
+        'zIndex', 'blendMode', 'loop', 'keep', 'walk', 'bfxPose'].includes(key);
+    };
+    const submitString = (beifeng ? combineFigureString : combineSubmitString)(
       props.sentence.commandRaw,
-      figureFile.value || (explicitNone ? "none" : ""),
-      props.sentence.args,
+      file,
+      props.sentence.args.filter(keep),
       [
         ...Array.from(figurePositions.keys())
           .filter((position) => position !== "")
@@ -620,6 +694,8 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         ...(entering || acting ? [
           {key: "enter", value: enterAnimation.value},
           {key: "exit", value: exitAnimation.value},
+        ] : []),
+        ...(entering || acting || beifeng ? [
           {key: "enterDuration", value: enterDuration.value},
           {key: "exitDuration", value: exitDuration.value},
         ] : []),
@@ -650,7 +726,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         {key: "ignoreDefault", value: ignoreDefault.value},
         {key: "next", value: isGoNext.value},
         {key: "loop", value: loopMode.value},
-      ],
+      ].filter(keep),
       props.sentence.inlineComment,
     );
     props.onSubmit(submitString);
@@ -978,6 +1054,24 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
     </div>
   </div>;
 
+  const modelOptions = (kind: 'motion' | 'expression', list: string[], current: typeof currentMotion) => {
+    const status = loadedFigure.current === JSON.stringify([gameDir, figureFile.value]) ? metadataStatus : '读取中…';
+    if (status !== 'ready' || !list.length) {
+      const failed = status !== 'ready' && status !== '读取中…';
+      const placeholder = status === 'ready' ? (kind === 'motion' ? '暂无动作' : '暂无表情') : status;
+      return <>
+        <Input readOnly value={current.value} placeholder={placeholder} aria-label={placeholder} title={placeholder} />
+        {failed && <Button size="small" title={status} onClick={() => setMetadataRetry(n => n + 1)}>重试</Button>}
+      </>;
+    }
+    const choices = beifengFigureOptions(list, current.value, kind);
+    return <SearchableCascader key={loadedFigure.current} optionList={choices.optionList} value={choices.value}
+      onValueChange={value => {
+        if (value) current.set(choices.originalValues.get(value) ?? value);
+        submit();
+      }} />;
+  };
+
   const positionOptions = entering ? new Map([...figurePositions, ['custom', t`自定义`]]) : figurePositions;
   const showCustomPosition = customPosition.value || savedX !== '';
   const positionTitle = acting ? t`基准站位` : t`立绘位置`;
@@ -1063,7 +1157,8 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
       {(isLive2DVariant || isSpineJsonFormat || isGltfFormat) && (
         <>
           <CommonOptions key="24" title={isGltfFormat ? '3D/Live2D 动作' : isSpineJsonFormat ? t`Spine 动画` : t`Live2D 动作`}>
-            <SearchableCascader
+            {extended && !isGltfFormat && !isSpineJsonFormat ? modelOptions('motion', l2dMotionsList, currentMotion) :
+              <SearchableCascader
               optionList={loadSharedNamed ? [...l2dMotionsList, ...sharedPaths.motion.keys()] : l2dMotionsList}
               optionPaths={loadSharedNamed ? sharedPaths.motion : undefined}
               optionDescriptions={isGltfFormat ? motionDescriptions : undefined}
@@ -1073,7 +1168,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
                 newValue && currentMotion.set(newValue);
                 submit();
               }}
-            />
+            />}
             {clearSelection(currentMotion, t`清空本句动作`)}
             {loadSharedNamed && sharedNamedError && <span role="status">共享素材读取失败，重新打开列表可重试。</span>}
           </CommonOptions>
@@ -1087,7 +1182,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
                 value={currentExpression.value}
                 onOpen={refreshFigureOptions}
                 onValueChange={newValue => { currentExpression.set(newValue); submit(); }}
-              /> : <span role="status">正在读取表情选项…</span>) : <SearchableCascader
+              /> : <span role="status">正在读取表情选项…</span>) : extended ? modelOptions('expression', l2dExpressionsList, currentExpression) : <SearchableCascader
                 optionList={l2dExpressionsList}
                 value={currentExpression.value}
                 onOpen={isGltfFormat ? () => { void refreshGltfCatalog(); } : undefined}
@@ -1233,11 +1328,12 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
         json.set(value);
         submit();
       }} />
-      {extended && !clearing && motionFigureFile && <FigureWalkControl {...props} file={motionFigureFile} />}
-      {extended && shortcut && !clearing && motionFigureFile && id.value && supportsQuickWind && <CommonOptions title={t`风场动效`}>
-        <Button onClick={() => quick?.wind(id.value)}>{t`编辑风场`}</Button>
-      </CommonOptions>}
-      {extended && supportsColor && <FigureColorControl {...props} file={motionFigureFile} />}
+      {extended && !clearing && (motionFigureFile || updateOnly) && <FigureMotionControls
+        key={motionFigureFile} {...props} file={motionFigureFile} supportsColor={supportsColor}>
+        {shortcut && motionFigureFile && id.value && supportsQuickWind && <CommonOptions title={t`风场动效`}>
+          <Button onClick={() => quick?.wind(id.value)}>{t`编辑风场`}</Button>
+        </CommonOptions>}
+      </FigureMotionControls>}
       {shortcut && expandOption}
     </div>
     {fileReplacement && <Dialog open onOpenChange={(_, data) => { if (!data.open) setFileReplacement(null); }}>

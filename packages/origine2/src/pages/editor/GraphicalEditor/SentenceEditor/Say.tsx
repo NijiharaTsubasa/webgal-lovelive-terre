@@ -100,7 +100,7 @@ export default function Say(props: ISentenceEditorProps) {
         {key: "notend", value: isNotend.value},
         {key: "clear", value: isClearSpeaker.value},
         {key: "fontSize", value: (fontSize.value !== "default" ? fontSize.value : "")},
-        {key: "textColor", value: textColor.value},
+        ...(extended ? [{key: "textColor", value: textColor.value}] : []),
         ...Array.from(figurePositions.keys())
           .filter((position) => position !== "")
           .map((position) => ({key: position, value: figurePosition.value === position})),
@@ -208,15 +208,15 @@ export default function Say(props: ISentenceEditorProps) {
             submit();
           }}>{t`添加新行`}</Button>
         )}
-        <Switch
+        {extended && <Switch
           label={t`本句文字颜色`}
           checked={Boolean(textColor.value)}
           onChange={(_, { checked }) => {
             textColor.set(checked ? "#ffffff" : "");
             submit();
           }}
-        />
-        {textColor.value && (
+        />}
+        {extended && textColor.value && (
           <input
             aria-label={t`选择本句文字颜色`}
             title={t`选择本句文字颜色`}

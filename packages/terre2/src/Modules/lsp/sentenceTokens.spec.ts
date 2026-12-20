@@ -76,12 +76,12 @@ describe('便捷运镜脚本', () => {
       const items = await complete({ textDocument: { uri }, position: { line: lines.length - 1, character: lines.at(-1).length } }, document, '', extended);
       return items.map(item => item.label);
     };
-    expect(await labels(['\ufeff   setCam'])).toContain('setCamera');
+    expect(await labels(['\ufeff   setCam'])).not.toContain('setCamera');
     const baseCommands = await labels([''], false);
     expect(baseCommands).not.toContain('setCamera');
     expect(baseCommands).not.toContain('setLighting');
     expect(baseCommands).toContain('changeFigure');
-    expect(await labels(['  setCamera: {} -'], false)).toEqual([]);
+    expect(await labels(['  setCamera: {} -'], false)).toContain('speaker');
     expect(await labels([...cameraLines.slice(0, 4), '  -'])).toContain('keep');
     expect(await labels(['  setCamera: {"target": "x; -skip"} -'])).toContain('continue');
     expect(await labels(['  setCamera: {"target": "x; -'])).toEqual([]);
@@ -119,7 +119,7 @@ describe('灯光脚本', () => {
       const items = await complete({ textDocument: { uri }, position }, document, '', true);
       return items.map(item => item.label);
     };
-    expect(await labels('  setLight')).toContain('setLighting');
+    expect(await labels('  setLight')).not.toContain('setLighting');
     expect(await labels('setLighting: {"id":"; -x","lights":[]} -')).toEqual(expect.arrayContaining(['next', 'keep', 'parallel']));
     expect(await labels('setLighting: {"id":"-')).toEqual([]);
   });
@@ -155,11 +155,11 @@ describe('晃动镜头与走路起伏脚本', () => {
       const position = document.positionAt(source.length);
       return (await complete({ textDocument: { uri }, position }, document, '', extended)).map(item => item.label);
     };
-    expect(await labels('setHand', true)).toContain('setHandheld');
+    expect(await labels('setHand', true)).not.toContain('setHandheld');
     expect(await labels('setHand', false)).not.toContain('setHandheld');
     expect(await labels('setHandheld: {"fade": 0, "note":"; -next"} -', true)).toContain('next');
-    expect(await labels('setHandheld: {"fade": 0} -', false)).toEqual([]);
-    expect(await labels('setWind', true)).toContain('setWind');
+    expect(await labels('setHandheld: {"fade": 0} -', false)).toContain('speaker');
+    expect(await labels('setWind', true)).not.toContain('setWind');
     expect(await labels('setWind', false)).not.toContain('setWind');
     expect(await labels('setWind: {"target":"one; -next"} -', true)).toContain('next');
     expect(await labels('setWind: {"target":"one; -next"} -', false)).toEqual([]);

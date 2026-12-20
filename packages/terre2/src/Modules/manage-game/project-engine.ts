@@ -1,4 +1,4 @@
-import { readFile, realpath } from 'node:fs/promises';
+import { readFile, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { inside } from '../gltf/gltf-files';
 import { UserDataService } from '../user-data/user-data.service';
@@ -10,8 +10,13 @@ export async function identifyProjectEngine(
   root: string,
 ): Promise<'lovelive' | 'beifeng' | 'other' | null> {
   try {
-    const manifest = JSON.parse((await readFile(join(root, 'webgal-engine.json'), 'utf8')).replace(/^\uFEFF/, ''));
-    if (!manifest?.id) return null;
+    const source = await readFile(join(root, 'webgal-engine.json'), 'utf8').catch(error => {
+      if (error.code === 'ENOENT') return undefined;
+      throw error;
+    });
+    const manifest = source === undefined ? undefined : JSON.parse(source.replace(/^\uFEFF/, ''));
+    // WebGAL 4.5.17 predates engine IDs, and earlier projects have no manifest at all.
+    if (!manifest?.id) return (await stat(join(root, 'game/config.txt'))).isFile() ? 'other' : null;
     if (manifest.id === 'webgal-lovelive.lovelive') return 'lovelive';
     if (manifest.id !== 'webgal-mygo.mygo' || manifest.version !== '3.2.1') return 'other';
 

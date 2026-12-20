@@ -5,8 +5,8 @@ import CommonOptions from "./CommonOption";
 import { getArgByKey } from "../utils/getArgByKey";
 import styles from "../SentenceEditor/sentenceEditor.module.scss";
 import { t } from "@lingui/macro";
+import { handheldPayload, windPayload } from '@webgal/editor-preview-protocol';
 import { cameraCommandType, handheldCommandType, lightingCommandType, windCommandType } from '@/webgalscript/commands';
-import { writeHandheldSentence, writeWindSentence } from '../utils/sceneMotionEditor';
 
 interface ISentenceArgOptionProps {
   sentence: ISentence;
@@ -27,8 +27,8 @@ function isEscaped(text: string, index: number) {
   return backslashCount % 2 === 1;
 }
 
-function getStatementEnd(text: string) {
-  for (let i = 0; i < text.length; i++) {
+function getStatementEnd(text: string, start: number) {
+  for (let i = start; i < text.length; i++) {
     if (text[i] === ";" && !isEscaped(text, i)) {
       return i;
     }
@@ -52,8 +52,6 @@ function writeSceneEffect(command: string) {
 const structuredWriters = new Map([
   [cameraCommandType, writeSceneEffect('setCamera')],
   [lightingCommandType, writeSceneEffect('setLighting')],
-  [handheldCommandType, writeHandheldSentence],
-  [windCommandType, writeWindSentence],
 ]);
 
 function setSentenceArg(options: {
@@ -69,7 +67,12 @@ function setSentenceArg(options: {
     if (value.trim()) args.push({ key, value: value.trim() });
     return write(sentence.content, args, sentence.inlineComment);
   }
-  const statementEnd = getStatementEnd(rawSentence);
+  // Only scan the suffix for conditions. Targets can contain both ';' and ' -'.
+  const payload = sentence.command === windCommandType ? windPayload(rawSentence)
+    : sentence.command === handheldCommandType ? handheldPayload(rawSentence) : undefined;
+  if (payload && payload.end < 0) return rawSentence;
+  const start = payload?.end ?? 0;
+  const statementEnd = getStatementEnd(rawSentence, start);
   const statement = statementEnd >= 0 ? rawSentence.slice(0, statementEnd) : rawSentence;
   const suffix = statementEnd >= 0 ? rawSentence.slice(statementEnd) : "";
 
@@ -77,10 +80,9 @@ function setSentenceArg(options: {
     return rawSentence;
   }
 
-  const argsStart = / -/.exec(statement);
-  const hasArgs = argsStart !== null;
-  const head = hasArgs ? statement.slice(0, argsStart.index) : statement;
-  const rawArgs = hasArgs ? statement.slice(argsStart.index) : "";
+  const argsStart = statement.indexOf(' -', start);
+  const head = argsStart < 0 ? statement : statement.slice(0, argsStart);
+  const rawArgs = argsStart < 0 ? '' : statement.slice(argsStart);
   const nextArgs = rawArgs
     .split(" -")
     .filter(Boolean)

@@ -1,10 +1,12 @@
-import SceneParser from "webgal-parser";
+import { hasExtendedStageFeatures } from '@/utils/projectEngine';
+import SceneParser, { SCRIPT_CONFIG, sceneTextPreProcess } from "webgal-parser";
 import { IScene } from "webgal-parser/src/interface/sceneInterface";
 import { logger } from "./logger";
 import { ADD_NEXT_ARG_LIST } from "webgal-parser/src/config/scriptConfig";
 import { editorScriptConfig } from '@/webgalscript/commands';
 import { parseCameraSceneText } from '@webgal/editor-preview-protocol';
 
+const baseParser = new SceneParser(() => {}, file => file, ADD_NEXT_ARG_LIST, SCRIPT_CONFIG);
 const parser = new SceneParser((assetList) => {
 }, (fileName, assetType) => {
   return fileName;
@@ -18,7 +20,8 @@ const parser = new SceneParser((assetList) => {
  * @return {IScene} 解析后的场景
  */
 export const sceneParser = (rawScene: string, sceneName: string, sceneUrl: string): IScene => {
-  const parsedScene = parseCameraSceneText(rawScene, text => parser.parse(text, sceneName, sceneUrl));
+  if (!hasExtendedStageFeatures()) return baseParser.parse(rawScene, sceneName, sceneUrl);
+  const parsedScene = parseCameraSceneText(rawScene, text => parser.parse(text, sceneName, sceneUrl), sceneTextPreProcess);
   logger.info(`解析场景：${sceneName}，数据为：`, parsedScene);
   return parsedScene;
 };

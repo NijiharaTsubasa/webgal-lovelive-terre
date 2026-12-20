@@ -1,5 +1,5 @@
 import type { ISentence } from 'webgal-parser/src/interface/sceneInterface';
-import { combineSubmitString } from '@/utils/combineSubmitString';
+import { combineFigureString as combineSubmitString } from '@/utils/combineSubmitString';
 
 export type PoseOffset = [x: number, y: number, pinTop: boolean];
 export interface FigurePose {

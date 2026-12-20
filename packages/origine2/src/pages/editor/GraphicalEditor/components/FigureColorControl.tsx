@@ -1,11 +1,10 @@
 import { ColorPicker } from '@fluentui/react';
 import { Button, Dialog, DialogSurface } from '@fluentui/react-components';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { ISentenceEditorProps } from '../SentenceEditor';
 import styles from '../SentenceEditor/sceneMotion.module.scss';
-import { colorPreview, colorSentence, gradientPresets, readColorDraft, sceneMotionPreview } from '../utils/sceneMotionEditor';
+import { colorSentence, gradientPresets, readColorDraft, sceneMotionPreview } from '../utils/sceneMotionEditor';
 import type { ColorChannel, ColorDraft, FigureColorDraft, FigureColorParts } from '../utils/sceneMotionEditor';
-import { useFigureMotionPreview } from '../utils/useFigureMotionPreview';
 import CommonOptions from './CommonOption';
 import { FigureColorBlockPicker } from './FigureColorBlockPicker';
 import { SceneMotionRange } from './SceneMotionRange';
@@ -27,21 +26,20 @@ function readFavorites(): string[][] {
 const ramp = (colors: readonly string[]) => `linear-gradient(90deg,${colors.join(',')})`;
 
 export function FigureColorControl({
-  sentence, targetPath, onSubmit, file,
-}: Pick<ISentenceEditorProps, 'sentence' | 'targetPath' | 'onSubmit'> & { file: string }) {
-  const [draft, setDraft] = useState<ColorDraft | null>(null);
+  sentence, onSubmit, file, draft, setDraft, status, target,
+}: Pick<ISentenceEditorProps, 'sentence' | 'onSubmit'> & {
+  file: string; draft: ColorDraft | null; setDraft: (value: ColorDraft | null) => void; status: string; target: string;
+}) {
   const [channel, setChannel] = useState<ColorChannel>('hairColor');
   const [stop, setStop] = useState(0);
   const [favorites, setFavorites] = useState<string[][]>([]);
   const [notice, setNotice] = useState('');
   const [pick, setPick] = useState<FigureColorParts | null>(null);
-  const values = useMemo(() => draft && colorPreview(draft), [draft]);
-  const { status, target } = useFigureMotionPreview(sentence, targetPath, file, values);
   const active = draft?.[channel];
   const gradient = active?.mode === 'on' && active.gradient;
   const change = (fields: Partial<FigureColorDraft>) => {
     setNotice('');
-    setDraft(current => current && { ...current, [channel]: { ...current[channel], ...fields, raw: undefined } });
+    setDraft(draft && { ...draft, [channel]: { ...draft[channel], ...fields, raw: undefined } });
   };
 
   function startPick() {
@@ -83,6 +81,7 @@ export function FigureColorControl({
       <Button onClick={() => {
         setNotice('');
         setStop(0);
+        setPick(null);
         setFavorites(readFavorites());
         setDraft(readColorDraft(sentence));
       }}>调节颜色</Button>
@@ -103,7 +102,7 @@ export function FigureColorControl({
           <section className={styles.walkSection}>
             <h3>{channel === 'hairColor' ? '发色' : '瞳色'}</h3>
             <div className={styles.segments} role="group" aria-label="颜色模式">
-              {modes.map(([mode, label]) => <Button key={mode} size="small" aria-pressed={active.mode === mode}
+              {modes.map(([mode, label]) => <Button key={mode} size="small" aria-pressed={active.mode === mode} disabled={active.mode === 'unsupported'}
                 appearance={active.mode === mode ? 'primary' : 'subtle'} onClick={() => {
                   if (active.mode !== mode) change({ mode });
                 }}>{label}</Button>)}
@@ -159,9 +158,11 @@ export function FigureColorControl({
               </div>)}
             </div>}
           </div>}
+          {(draft.skinColor || draft.clothColor || draft.hairColor.mode === 'unsupported' || draft.irisColor.mode === 'unsupported') &&
+            <small className={styles.colorNotice}>过渡时间由本句全部染色参数共用，包括未开放编辑的颜色。</small>}
           <SceneMotionRange label="过渡时间" unit="毫秒" min={0} max={5000} inputMax={50000} emptyValue={0} step={1}
-            value={draft.colorDuration} onChange={colorDuration => setDraft(current => current && {
-              ...current, colorDuration, durationEdited: Boolean(current.durationEdited || colorDuration !== current.colorDuration),
+            value={draft.colorDuration} onChange={colorDuration => setDraft({
+              ...draft, colorDuration, durationEdited: Boolean(draft.durationEdited || colorDuration !== draft.colorDuration),
             })} />
           {active.mode !== 'unsupported' && !gradient && <div className={styles.swatches} role="group" aria-label="预设色">
             {swatches.map(color => <button key={color} type="button" title={color} aria-label={color}

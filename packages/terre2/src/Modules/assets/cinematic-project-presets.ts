@@ -28,18 +28,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function validatePresets(value: unknown): CinematicFilterPreset[] {
   if (!Array.isArray(value)) throw new BadRequestException('工程预设列表无效');
   const ids = new Set<string>();
-  const names = new Set<string>();
   return value.map((item: unknown) => {
     if (!isRecord(item)) throw new BadRequestException('工程预设结构无效');
     const { id, category, transform } = item;
-    const name = typeof item.name === 'string' ? item.name.trim() : '';
-    if (typeof id !== 'string' || !id.startsWith('project-') || id.length > 200 || ids.has(id) ||
-        !name || name.length > 80 ||
+    const name = typeof item.name === 'string' ? item.name : '';
+    if (typeof id !== 'string' || !id.startsWith('project-') || ids.has(id) ||
+        !name.trim() || name.length > 80 ||
         (category !== 'background' && category !== 'figure' && category !== 'both')) {
       throw new BadRequestException('工程预设名称、ID 或分类重复或无效');
     }
-    const categoryName = `${category}\n${name}`;
-    if (names.has(categoryName)) throw new BadRequestException('工程预设名称、ID 或分类重复或无效');
     if (!isRecord(transform) || !Object.keys(transform).length) {
       throw new BadRequestException('预设至少需要一个滤镜参数');
     }
@@ -53,7 +50,6 @@ function validatePresets(value: unknown): CinematicFilterPreset[] {
       normalized[key] = parameter;
     }
     ids.add(id);
-    names.add(categoryName);
     return { id, name, category, transform: normalized };
   });
 }
@@ -132,7 +128,17 @@ export async function saveCinematicProjectPresets(games: string, body: unknown) 
         throw new ConflictException('同一预设已被其他页面修改，草稿仍保留；请重新载入后比较再保存。');
       }
       const replacement = after.get(id);
-      if (replacement) merged.set(id, replacement);
+      if (replacement) {
+        const prior = merged.get(id);
+        if (!prior || prior.name !== replacement.name || prior.category !== replacement.category) {
+          const name = replacement.name.trim();
+          if ((!prior && id.length > 200) || [...merged.values()].some(item =>
+            item.id !== id && item.category === replacement.category && item.name === name)) {
+            throw new BadRequestException('工程预设名称或 ID 无效');
+          }
+          merged.set(id, { ...replacement, name });
+        } else merged.set(id, replacement);
+      }
       else merged.delete(id);
     }
     const presets = validatePresets([...merged.values()]);
