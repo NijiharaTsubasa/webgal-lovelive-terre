@@ -75,10 +75,17 @@ test('the figure selector can load its current filter and apply a background pre
   const state = [];
   let stateIndex = 0;
   let reloads = 0;
+  let previous;
+  let cleanup;
   let current = '{"position":{"x":25},"blur":3.5}';
   const jsx = (type, props) => ({ type, ...props });
   const dependencies = {
-    react: { useState: initial => {
+    react: { useEffect: (effect, deps) => {
+      if (JSON.stringify(deps) === previous) return;
+      previous = JSON.stringify(deps);
+      cleanup?.();
+      cleanup = effect();
+    }, useState: initial => {
       const index = stateIndex++;
       if (!(index in state)) state[index] = initial;
       return [state[index], value => { state[index] = value; }];
@@ -86,9 +93,8 @@ test('the figure selector can load its current filter and apply a background pre
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '@fluentui/react-components': new Proxy({}, { get: (_, key) => key }),
     '@lingui/macro': { t: strings => strings.join('') },
-    swr: { default: () => ({ mutate: () => { reloads++; } }), __esModule: true },
     './CommonOption': { default: 'CommonOptions', __esModule: true },
-    '../utils/cinematicFilters': filters,
+    '../utils/cinematicFilters': { ...filters, loadProjectFilters: async () => { reloads++; } },
     '@/utils/createId': {},
   };
   const module = { exports: {} };
@@ -105,13 +111,15 @@ test('the figure selector can load its current filter and apply a background pre
   };
   let nodes = render();
   const selector = nodes.find(node => node['aria-label'] === '电影感滤镜');
-  assert.equal(selector.value, 'custom');
+  assert.equal(selector.value, '__custom');
   nodes.find(node => node.type === 'Button' && node.children === '预设管理').onClick();
   nodes = render();
   assert.equal(nodes.find(node => node.type === 'Dialog').open, true);
   assert.deepEqual(JSON.parse(nodes.find(node => node.type === 'Textarea').value), { blur: 3.5 });
   nodes.find(node => node.type === 'Button' && node.children === '关闭').onClick();
-  assert.equal(reloads, 2);
+  render();
+  assert.equal(reloads, 3);
+  cleanup();
 
   const background = filters.cinematicFilterPresets.find(preset => preset.category === 'background');
   assert.ok(render().some(node => node.type === 'option' && node.value === background.id));
@@ -119,4 +127,27 @@ test('the figure selector can load its current filter and apply a background pre
   assert.deepEqual(JSON.parse(current), { position: { x: 25 }, ...background.transform });
   selector.onChange(null, { value: '' });
   assert.deepEqual(JSON.parse(current), { position: { x: 25 } });
+});
+
+test('a late read cannot undo a saved preset and listeners receive separate copies', async (context) => {
+  const url = '/games/demo2/game/cinematic-filter-presets.json';
+  const store = filters.projectFilterStore(url);
+  const item = { id: 'project-3', name: '三', category: 'both', transform: { blur: 1 } };
+  let release;
+  const slow = new Promise(resolve => { release = resolve; });
+  let first = true;
+  context.mock.method(globalThis, 'fetch', async (path, request) => {
+    if (request.method === 'POST') return Response.json({ presets: [item] });
+    if (first) { first = false; await slow; }
+    return Response.json({ version: 1, presets: [] });
+  });
+  const seen = [];
+  store.listeners.add(items => { items[0].transform.blur = 7; });
+  store.listeners.add(items => { seen.push(items[0].transform.blur); });
+  const late = filters.loadProjectFilters(url);
+  await filters.writeProjectFilters('demo2', url, () => [item]);
+  release();
+  assert.deepEqual(await late, [item]);
+  assert.deepEqual(seen, [1]);
+  store.listeners.clear();
 });

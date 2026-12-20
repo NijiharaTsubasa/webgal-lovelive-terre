@@ -9,7 +9,6 @@ import {
   IScene,
   ISentence,
 } from 'webgal-parser/build/types/interface/sceneInterface';
-import { cameraPayload, handheldPayload, lightingPayload, windPayload } from '@webgal/editor-preview-protocol';
 import { parseWebgalScene } from '../../../util/webgal-parser';
 import {
   handleAnimationFileSuggestions,
@@ -119,13 +118,6 @@ function resolveSentencesAtCursor(
   return scene.sentenceList;
 }
 
-const structuredPayloads: Partial<Record<commandType, typeof cameraPayload>> = {
-  [commandType.setCamera]: cameraPayload,
-  [commandType.setLighting]: lightingPayload,
-  [commandType.setHandheld]: handheldPayload,
-  [commandType.setWind]: windPayload,
-};
-
 export async function complete(
   params: CompletionParams,
   document: TextDocument,
@@ -140,17 +132,8 @@ export async function complete(
 
   const sentence = findSentenceByLine(parseSentences(document.getText(), params.textDocument.uri, extendedStageFeatures), position.line);
   if ((!sentence || sentence.startLine === position.line) && /^\s*\w*$/.test(line)) return getCommands();
-  const locatePayload = structuredPayloads[sentence?.command];
-  if (sentence && locatePayload) {
-    if (!extendedStageFeatures) return [];
-    const prefix = document.getText({ start: { line: sentence.startLine, character: 0 }, end: position });
-    const payload = locatePayload(prefix);
-    if (payload && payload.end >= 0) {
-      const tail = prefix.slice(payload.end);
-      if (!/(?<!\\);/.test(tail) && /\s-\w*$/.test(tail)) return getArgsKey(tail, sentence.command);
-    }
-    return [];
-  }
+  if (sentence && [commandType.setCamera, commandType.setLighting, commandType.setHandheld, commandType.setWind]
+    .includes(sentence.command)) return [];
 
   // If cursor after comment region, disable completion
   if (line.includes(';') && position.character > line.indexOf(';')) {
@@ -174,7 +157,7 @@ export async function complete(
 
     if (line.includes(' -')) {
       if (line.match('\\s\\-(\\w*?)$')) {
-        newSuggestions = getArgsKey(line, sentence.command, extendedStageFeatures);
+        newSuggestions = getArgsKey(line, sentence.command);
       } else if (
         line.match('\\s\\-(enter|exit)=[^\\s;]*$') &&
         [

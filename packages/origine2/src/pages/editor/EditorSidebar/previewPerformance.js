@@ -1,5 +1,5 @@
 // Beifeng MyGO preview controls, mounted in Terre's existing preview toolbar.
-export function installPreviewPerformanceControl(game, host, getFrame) {
+export function installPreviewPerformanceControl(game, getHost, getFrame) {
   if (!game) return () => {};
   const menu = document.createElement('details'),
     trigger = document.createElement('summary');
@@ -306,6 +306,8 @@ export function installPreviewPerformanceControl(game, host, getFrame) {
   }
   function reconcile() {
     if (disposed) return;
+    const host = getHost();
+    if (host && menu.parentElement !== host) host.append(menu);
     const candidate = getFrame();
     if (candidate !== frame) {
       if (frame) frame.removeEventListener('load', onLoad);
@@ -390,10 +392,8 @@ export function installPreviewPerformanceControl(game, host, getFrame) {
   window.addEventListener('resize', positionMenu);
   window.addEventListener('click', closeOutside);
   window.addEventListener('keydown', closeEscape);
-  host.append(menu);
-  // Observe only iframe mounting in this sidebar.
   const observer = new MutationObserver(reconcile);
-  observer.observe(host.closest('#gamePreview'), { childList: true });
+  observer.observe(document.body, { childList: true, subtree: true });
   reconcile();
   return () => {
     if (disposed) return;

@@ -1,5 +1,5 @@
 export function installPreviewPerformanceControl(
   game: string,
-  host: HTMLElement,
+  getHost: () => HTMLElement | null,
   getFrame: () => HTMLIFrameElement | null,
 ): () => void;

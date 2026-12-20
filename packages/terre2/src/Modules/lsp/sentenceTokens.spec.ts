@@ -70,7 +70,7 @@ describe('便捷运镜脚本', () => {
     expect(background.startLine).toBe(5);
   });
 
-  it('给缩进中的命令和已闭合 JSON 后的执行参数提示', async () => {
+  it('扩展工程的相机 JSON 和参数区不提示对白参数', async () => {
     const labels = async (lines: string[], extended = true) => {
       const document = TextDocument.create(uri, 'webgal', 1, lines.join('\n'));
       const items = await complete({ textDocument: { uri }, position: { line: lines.length - 1, character: lines.at(-1).length } }, document, '', extended);
@@ -82,8 +82,8 @@ describe('便捷运镜脚本', () => {
     expect(baseCommands).not.toContain('setLighting');
     expect(baseCommands).toContain('changeFigure');
     expect(await labels(['  setCamera: {} -'], false)).toContain('speaker');
-    expect(await labels([...cameraLines.slice(0, 4), '  -'])).toContain('keep');
-    expect(await labels(['  setCamera: {"target": "x; -skip"} -'])).toContain('continue');
+    expect(await labels([...cameraLines.slice(0, 4), '  -'])).toEqual([]);
+    expect(await labels(['  setCamera: {"target": "x; -skip"} -'])).toEqual([]);
     expect(await labels(['  setCamera: {"target": "x; -'])).toEqual([]);
     expect(await labels(['  setCamera: {} ; -'])).toEqual([]);
   });
@@ -112,7 +112,7 @@ describe('灯光脚本', () => {
     expect(background.startLine).toBe(5);
   });
 
-  it('只在 JSON 结束后提示灯光执行参数', async () => {
+  it('灯光命令的 JSON 和参数区均不提示对白参数', async () => {
     const labels = async (source: string) => {
       const document = TextDocument.create(uri, 'webgal', 1, source);
       const position = document.positionAt(source.length);
@@ -120,7 +120,7 @@ describe('灯光脚本', () => {
       return items.map(item => item.label);
     };
     expect(await labels('  setLight')).not.toContain('setLighting');
-    expect(await labels('setLighting: {"id":"; -x","lights":[]} -')).toEqual(expect.arrayContaining(['next', 'keep', 'parallel']));
+    expect(await labels('setLighting: {"id":"; -x","lights":[]} -')).toEqual([]);
     expect(await labels('setLighting: {"id":"-')).toEqual([]);
   });
 });
@@ -157,13 +157,13 @@ describe('晃动镜头与走路起伏脚本', () => {
     };
     expect(await labels('setHand', true)).not.toContain('setHandheld');
     expect(await labels('setHand', false)).not.toContain('setHandheld');
-    expect(await labels('setHandheld: {"fade": 0, "note":"; -next"} -', true)).toContain('next');
+    expect(await labels('setHandheld: {"fade": 0, "note":"; -next"} -', true)).toEqual([]);
     expect(await labels('setHandheld: {"fade": 0} -', false)).toContain('speaker');
     expect(await labels('setWind', true)).not.toContain('setWind');
     expect(await labels('setWind', false)).not.toContain('setWind');
-    expect(await labels('setWind: {"target":"one; -next"} -', true)).toContain('next');
+    expect(await labels('setWind: {"target":"one; -next"} -', true)).toEqual([]);
     expect(await labels('setWind: {"target":"one; -next"} -', false)).toEqual([]);
-    expect(await labels('changeFigure: -id=actor -', true)).toContain('walk');
+    expect(await labels('changeFigure: -id=actor -', true)).not.toContain('walk');
     expect(await labels('changeFigure: -id=actor -', false)).not.toContain('walk');
   });
 

@@ -1,4 +1,5 @@
 import { hasExtendedStageFeatures } from '@/utils/projectEngine';
+import { commandType } from 'webgal-parser/src/interface/sceneInterface';
 import { extendedStageCommands } from './commands';
 /* ----------------------------------------------------------------------------
  * Copyright (c) 2024 OpenWebGAL
@@ -76,15 +77,14 @@ export const runClient = async () => {
     mimetypes: ['application/webgalscript'],
   });
 
-  const { editorScriptConfig } = await import('./commands');
-  initWebSocketAndStartClient(getWsUrl('api/lsp2'), editorScriptConfig.map(({ scriptString }) => scriptString));
+  initWebSocketAndStartClient(getWsUrl('api/lsp2'));
 };
 
 const sendBasePathToLSP = (client: MonacoLanguageClient, gameName: string) => {
   return client.sendRequest('textDocument/setBasePath', { basePath: `games/${gameName}/game/` });
 };
 
-export const initWebSocketAndStartClient = (url: string, commandNames: readonly string[]): monaco.IDisposable => {
+export const initWebSocketAndStartClient = (url: string) => {
   const state = {
     ready: false,
     disposed: false,
@@ -95,7 +95,11 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
   };
   (globalThis as typeof globalThis & { BeifengScriptCompletion?: typeof state }).BeifengScriptCompletion = state;
 
-  const fallback = monaco.languages.registerCompletionItemProvider('webgal', {
+  const commandNames = Object.keys(commandType)
+    .filter(name => Number.isNaN(Number(name)) && name !== 'comment' && name !== 'none')
+    .map(name => name === 'video' ? 'playVideo' : name === 'pixi' ? 'pixiPerform' : name)
+    .concat([...extendedStageCommands]);
+  monaco.languages.registerCompletionItemProvider('webgal', {
     provideCompletionItems(model, position) {
       const before = model.getLineContent(position.lineNumber).slice(0, position.column - 1);
       if (!/^\s*[A-Za-z_]*$/.test(before)) return { suggestions: [] };
@@ -112,7 +116,7 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
             kind: monaco.languages.CompletionItemKind.Function,
             insertText: name + (commandsWithoutContent.has(name) ? ';' : ':'),
             range,
-            detail: extendedStageCommands.has(name) ? '二改演出命令' : 'WebGAL 命令',
+            detail: name === 'setCamera' || name === 'setLighting' ? '二改演出命令' : 'WebGAL 命令',
           })),
       };
     },
@@ -126,7 +130,7 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
       void Promise.resolve(sendBasePathToLSP(state.client, useEditorStore.getState().subPage)).catch(() => {});
     }
   };
-  const unsubscribe = useEditorStore.subscribe((current, previous) => {
+  useEditorStore.subscribe((current, previous) => {
     if (current.subPage !== previous.subPage) basePath();
   });
 
@@ -143,7 +147,7 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
       state.retry = undefined;
       connect();
     }, delay);
-    if (socket.readyState < WebSocket.CLOSING) socket.close();
+    try { if (socket.readyState < WebSocket.CLOSING) socket.close(); } catch {}
   }
 
   function connect() {
@@ -189,14 +193,11 @@ export const initWebSocketAndStartClient = (url: string, commandNames: readonly 
     const client = state.client;
     state.client = undefined;
     stop(client);
-    state.socket?.close();
-    fallback.dispose();
-    unsubscribe();
-    window.removeEventListener('pagehide', dispose);
+    try { state.socket?.close(); } catch {}
   };
   window.addEventListener('pagehide', dispose, { once: true });
   connect();
-  return { dispose };
+  return state.socket;
 };
 
 export const createLanguageClient = (transports: MessageTransports): MonacoLanguageClient => {

@@ -1,3 +1,4 @@
+import { CameraNumber } from './SetCamera';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, DialogTrigger } from '@fluentui/react-components';
 import useEditorStore from '@/store/useEditorStore';
@@ -63,30 +64,13 @@ function NumberField({ label, value, min, max, sliderMin = min, sliderMax = max,
   label: string; value: number; min: number; max: number;
   sliderMin?: number; sliderMax?: number; step?: number; onChange(value: number): void;
 }) {
-  const format = (number: number) => String(Number(Number(number).toFixed(3)));
-  const [text, setText] = useState(() => format(value));
-  const editing = useRef(false);
-  useEffect(() => {
-    if (!editing.current) setText(format(value));
-  }, [value]);
   return <div className="hcm-field">
     <span>{label}</span>
     <div className="hcm-number-slider">
       <input type="range" aria-label={`${label}滑块`} min={sliderMin} max={sliderMax} step={step}
         value={Math.min(sliderMax, Math.max(sliderMin, value))}
         onChange={event => onChange(Number(event.target.value))} />
-      <input type="number" aria-label={label} min={min} max={max} step={step} title={`${min}～${max}`}
-        value={text} onFocus={() => { editing.current = true; }} onChange={event => setText(event.target.value)}
-        onBlur={() => {
-          editing.current = false;
-          const number = Number(text);
-          if (text.trim() && Number.isFinite(number)) {
-            const clamped = Math.min(max, Math.max(min, number));
-            onChange(clamped);
-            setText(String(clamped));
-          } else setText(String(value));
-        }}
-        onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+      <CameraNumber {...{ label, value, min, max, step, onChange }} />
     </div>
   </div>;
 }

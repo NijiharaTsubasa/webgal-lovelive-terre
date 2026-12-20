@@ -92,11 +92,10 @@ function FigureSliderOption({
   const logMax = Math.log1p(max);
 
   const commitSlider = () => {
-    if (sliderChanged.current) {
-      sliderChanged.current = false;
-      onCommit();
-    }
+    sliderChanged.current = false;
+    onCommit();
   };
+  const finishInterruptedSlider = () => { if (sliderChanged.current) commitSlider(); };
 
   return <CommonOptions title={title}>
     <div style={{ width: "100%" }}>
@@ -123,9 +122,9 @@ function FigureSliderOption({
           field.set(logarithmic ? String(Math.round(Math.expm1(Number(value) * logMax) / step) * step) : value);
         }}
         onPointerUp={commitSlider}
-        onPointerCancel={commitSlider}
+        onPointerCancel={finishInterruptedSlider}
         onKeyUp={commitSlider}
-        onBlur={commitSlider}
+        onBlur={finishInterruptedSlider}
       />
     </div>
   </CommonOptions>;
@@ -178,14 +177,14 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
   const isHaveSpineArg = figureFile.value.includes('?type=spine');
   const figurePosition = useValue<FigurePosition>(positionKeys.reduce<FigurePosition>((current, position) =>
     getArgByKey(props.sentence, position) ? position : current, ''));
-  // webgal-parser folds both "none" and an omitted file into ''. 北风 1.2 distinguishes them.
+  // Only the non-Beifeng shortcut needs to recover the original path folded by webgal-parser.
   const beifeng = useBeifengEngine();
-  const explicitNone = (beifeng || exiting) && !props.sentence.content && /^[^:]*:\s*none(?=\s*(?:-|;|$))/.test(props.rawSentence ?? '');
+  const explicitNone = !beifeng && exiting && !props.sentence.content && /^[^:]*:\s*none(?=\s*(?:-|;|$))/.test(props.rawSentence ?? '');
   const clearArg = getArgByKey(props.sentence, 'clear');
   const clear = useValue(beifeng
     ? typeof clearArg === 'number' ? clearArg !== 0 : String(clearArg).trim().toLowerCase() === 'true'
     : clearArg === true);
-  const updateOnly = beifeng && !clear.value && !props.sentence.content && !explicitNone && isFigureUpdateOnly(props.sentence.args);
+  const updateOnly = beifeng && !clear.value && !props.sentence.content && isFigureUpdateOnly(props.sentence.args);
   const isNoFile = !updateOnly && (props.sentence.content === "" || props.sentence.content === "none");
   const id = useValue(getArgByKey(props.sentence, "id").toString() ?? "");
   const idDraft = useValue<string | null>(null);
@@ -666,7 +665,7 @@ export default function ChangeFigure(props: ISentenceEditorProps) {
     const authoredDuration = acting && !json.value
       ? (getArgByKey(props.sentence, 'transform') ? '' : getArgByKey(props.sentence, 'duration'))
       : duration.value;
-    const file = figureFile.value || (explicitNone ? 'none' : '');
+    const file = figureFile.value;
     // A blank path updates the active figure. Only an explicit "none" removes it.
     const colors = beifeng && file === 'none' ? readColorDraft(props.sentence) : undefined;
     const keep = ({ key }: { key: string }) => {

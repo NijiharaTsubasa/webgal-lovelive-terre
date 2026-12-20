@@ -33,6 +33,24 @@ type PreviewWindow = Window & {
   __wgProbe?: { core: PreviewCore };
 };
 
+const forwardPlaybackShortcut = (event: KeyboardEvent) => {
+  const { code, shiftKey, target } = event;
+  if (code !== 'KeyH' && code !== 'KeyA') return;
+  if (event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (target instanceof Element && target.closest(
+    'input,textarea,select,[contenteditable="true"],.monaco-editor,[role="dialog"],[role="menu"]',
+  )) return;
+
+  try {
+    const frame = (document.getElementById('gamePreviewIframe') as HTMLIFrameElement | null)?.contentWindow as PreviewWindow | null;
+    if (frame?.BeifengShortcuts?.handle(code, shiftKey)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  } catch {}
+};
+window.addEventListener('keydown', forwardPlaybackShortcut, true);
+
 let startX = 0;
 let prevXvalue = 0;
 let isMouseDown = false;
@@ -64,33 +82,13 @@ export default function EditorSideBar() {
   const embeddedLaunchIdRef = useRef(createId());
 
   useEffect(() => {
-    const host = previewPerformanceRef.current;
-    if (extendedStageFeatures && isShowSidebar && host) {
-      return installPreviewPerformanceControl(gameDir, host, () => ifRef.current);
+    if (extendedStageFeatures) {
+      return installPreviewPerformanceControl(gameDir, () => previewPerformanceRef.current, () => ifRef.current);
     }
-  }, [extendedStageFeatures, isShowSidebar, gameDir]);
+  }, [extendedStageFeatures, gameDir]);
 
   useEffect(() => {
     EditorPreviewClient.ensureConnected();
-  }, []);
-
-  useEffect(() => {
-    const forwardPlaybackShortcut = (event: KeyboardEvent) => {
-      const { code, shiftKey, target } = event;
-      if (code !== 'KeyH' && code !== 'KeyA') return;
-      if (event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (target instanceof Element && target.closest(
-        'input,textarea,select,[contenteditable="true"],.monaco-editor,[role="dialog"],[role="menu"]',
-      )) return;
-
-      const frame = ifRef.current?.contentWindow as PreviewWindow | null;
-      if (frame?.BeifengShortcuts?.handle(code, shiftKey)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
-    };
-    window.addEventListener('keydown', forwardPlaybackShortcut, true);
-    return () => window.removeEventListener('keydown', forwardPlaybackShortcut, true);
   }, []);
 
   useEffect(() => {

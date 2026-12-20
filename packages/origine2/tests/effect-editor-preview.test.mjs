@@ -38,6 +38,10 @@ async function renderEditor(sentence, index, json = '') {
     module: configModule, exports: configModule.exports,
     require: name => name === 'react' ? React : { t },
   });
+  const valueModule = { exports: {} };
+  const valueCode = await transform(await readFile(new URL('../src/hooks/useValue.ts', import.meta.url), 'utf8'),
+    { loader: 'ts', format: 'cjs' });
+  vm.runInNewContext(valueCode.code, { module: valueModule, exports: valueModule.exports, require: () => React });
   const modules = {
     react: { ...React, default: React },
     'react-dom': { createPortal: child => child },
@@ -53,7 +57,7 @@ async function renderEditor(sentence, index, json = '') {
     '@/pages/editor/GraphicalEditor/utils/effectEditorFields': fieldsModule.exports,
     '@/pages/editor/GraphicalEditor/utils/rgbToColor': { rgbToColor: () => ({}) },
     '@/pages/editor/TransformableBox/TransformableBox': { default: 'TransformableBox' },
-    '../utils/cinematicFilters': { parseTransformObject: json => JSON.parse(json || '{}') },
+    '@/hooks/useValue': valueModule.exports,
   };
   const source = await readFile(new URL('../src/pages/editor/GraphicalEditor/components/EffectEditor.tsx', import.meta.url), 'utf8');
   const { code } = await transform(source, { loader: 'tsx', format: 'cjs', jsx: 'transform',
@@ -134,20 +138,20 @@ test('single-line commands retain their preview position', async () => {
 
 test('drag edits preview the latest fields within one frame and flush a queued commit on close', async () => {
   const sentence = parser.parse('setTransform:{"position":{"x":1}};', 'editing', 'test.txt').sentenceList[0];
-  const editor = await renderEditor(sentence, 1, '{"position":{"x":1},"customFilter":3}');
+  const editor = await renderEditor(sentence, 1, '{"position":{"x":1},"shockwaveFilter":3}');
   editor.box.props.onBaselineChange({ position: { x: 1, y: 4 }, brightness: 0.6 });
   editor.box.props.onDragging({ position: { x: 2 } });
   editor.box.props.onDragging({ position: { x: 9 } });
   assert.equal(editor.frames.size, 1);
   assert.deepEqual(editor.updates, []);
   editor.renderFrame();
-  assert.deepEqual(editor.updates, [{ position: { x: 9, y: 4 }, brightness: 0.6, customFilter: 3 }]);
+  assert.deepEqual(editor.updates, [{ position: { x: 9, y: 4 }, brightness: 0.6, shockwaveFilter: 3 }]);
 
   editor.box.props.onDragging({ position: { x: 12 } });
   editor.box.props.onDragEnd();
   assert.deepEqual(editor.changes, []);
   editor.close();
-  assert.deepEqual(editor.changes.map(JSON.parse), [{ position: { x: 12 }, customFilter: 3 }]);
+  assert.deepEqual(editor.changes.map(JSON.parse), [{ position: { x: 12 }, shockwaveFilter: 3 }]);
   assert.equal(editor.frames.size, 0);
   assert.equal(editor.updates.length, 1);
 });

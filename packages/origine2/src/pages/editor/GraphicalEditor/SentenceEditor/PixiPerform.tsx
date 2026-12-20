@@ -56,11 +56,12 @@ export default function PixiPerform(props: ISentenceEditorProps) {
 
   const isSetEffectsOff = useValue(props.sentence.command === commandType.pixiInit);
   const effectName = useValue(props.sentence.content);
-  const isUsePreset = useValue(effects.has(effectName.value));
   if (!extended) {
     for (const name of effects.keys()) if (name.startsWith('bf')) effects.delete(name);
   }
-  const usePreset = isUsePreset.value && (extended || effects.has(effectName.value));
+  // Engine capabilities can arrive after this editor mounts. Only pin an explicit choice.
+  const isUsePreset = useValue<boolean | null>(null);
+  const usePreset = isUsePreset.value ?? effects.has(props.sentence.content);
   const presetLabel = effects.get(effectName.value);
 
   const submit = () => {
@@ -88,10 +89,6 @@ export default function PixiPerform(props: ISentenceEditorProps) {
       {!isSetEffectsOff.value && <CommonOptions key="2" title={t`特效来源`}>
         <TerreToggle title="" onChange={(newValue) => {
           isUsePreset.set(newValue);
-          if (!extended && newValue && !effects.has(effectName.value)) {
-            effectName.set('snow');
-            submit();
-          }
         }}
         onText={t`使用引擎内置的特效`} offText={t`使用自定义特效`} isChecked={usePreset} />
       </CommonOptions>}

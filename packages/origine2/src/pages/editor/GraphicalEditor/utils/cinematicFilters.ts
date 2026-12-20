@@ -22,10 +22,36 @@ export interface CinematicFilterPreset {
 
 export const cinematicFilterPresets = builtinPresets as CinematicFilterPreset[];
 export const projectFilterFile = 'cinematic-filter-presets.json';
-const projectWrites = new Map<string, Promise<CinematicFilterPreset[]>>();
+interface ProjectFilterStore {
+  items: CinematicFilterPreset[];
+  listeners: Set<(items: CinematicFilterPreset[]) => void>;
+  generation: number;
+  queue: Promise<CinematicFilterPreset[]>;
+}
+const stores = new Map<string, ProjectFilterStore>();
 
-export function parseTransformObject(json: string): Record<string, unknown> {
-  const value: unknown = json.trim() ? JSON.parse(json) : {};
+export function projectFilterStore(url: string): ProjectFilterStore {
+  if (!stores.has(url)) stores.set(url, { items: [], listeners: new Set(), generation: 0, queue: Promise.resolve([]) });
+  return stores.get(url)!;
+}
+
+function notify(store: ProjectFilterStore) {
+  for (const listener of store.listeners) listener(JSON.parse(JSON.stringify(store.items)));
+}
+
+export async function loadProjectFilters(url: string) {
+  const store = projectFilterStore(url);
+  const generation = ++store.generation;
+  const items = await readProjectFilters(url);
+  if (generation === store.generation) {
+    store.items = items;
+    notify(store);
+  }
+  return store.items;
+}
+
+export function parseTransformObject(json: unknown): Record<string, unknown> {
+  const value: unknown = json === '' || json == null ? {} : typeof json === 'string' ? JSON.parse(json) : json;
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('效果参数应为 JSON 对象');
   return value as Record<string, unknown>;
 }
@@ -38,20 +64,22 @@ export function pickCinematicFilter(transform: Record<string, unknown>): FilterS
   return filter;
 }
 
-export function mergeCinematicFilter(json: string, filter: FilterValues): string {
-  const transform = parseTransformObject(json);
+export function mergeCinematicFilter(json: unknown, filter: FilterValues): string {
+  const transform = { ...parseTransformObject(json) };
   for (const key of filterKeys) delete transform[key];
   Object.assign(transform, filter);
   return Object.keys(transform).length ? JSON.stringify(transform) : '';
 }
 
-export function matchCinematicFilter(filter: FilterSnapshot, presets: CinematicFilterPreset[]): string {
+export function matchCinematicFilter(value: unknown, presets: CinematicFilterPreset[]): string {
+  let filter: FilterSnapshot;
+  try {
+    filter = pickCinematicFilter(parseTransformObject(value));
+  } catch { return '__custom'; }
   const keys = Object.keys(filter) as FilterKey[];
   if (!keys.length) return '';
-  return presets.find(({ transform }) => {
-    const preset = pickCinematicFilter(transform);
-    return Object.keys(preset).length === keys.length && keys.every((key) => preset[key] === filter[key]);
-  })?.id ?? 'custom';
+  return presets.find(({ transform }) => Object.keys(transform).length === keys.length &&
+    keys.every(key => transform[key] === filter[key]))?.id || '__custom';
 }
 
 export function parseFilterInput(text: string): FilterValues {
@@ -117,10 +145,12 @@ export function writeProjectFilters(
   url: string,
   modify: (current: CinematicFilterPreset[]) => CinematicFilterPreset[],
 ): Promise<CinematicFilterPreset[]> {
-  const previous = projectWrites.get(url) ?? Promise.resolve([]);
-  const operation = previous.catch(() => []).then(async () => {
+  const store = projectFilterStore(url);
+  const operation = store.queue.catch(() => []).then(async () => {
+    ++store.generation;
     const expected = await readProjectFilters(url);
-    const presets = modify(expected);
+    const presets = modify(JSON.parse(JSON.stringify(expected)));
+    validateProjectFilters({ version: 1, presets });
     const response = await fetch('/api/assets/cinematic-project-presets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -128,10 +158,30 @@ export function writeProjectFilters(
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || '保存工程滤镜预设失败');
-    return validateProjectFilters({ version: 1, presets: result.presets });
+    const saved = validateProjectFilters({ version: 1, presets: result.presets });
+    ++store.generation;
+    store.items = saved;
+    notify(store);
+    return saved;
   });
-  projectWrites.set(url, operation);
-  const clear = () => { if (projectWrites.get(url) === operation) projectWrites.delete(url); };
-  void operation.then(clear, clear);
+  store.queue = operation;
   return operation;
 }
+
+if (typeof window !== 'undefined') Object.assign(window, {
+  WebGALCinematicFilters: {
+    version: '1.0.0',
+    presets: () => JSON.parse(JSON.stringify(cinematicFilterPresets)),
+    filterKeys: () => [...filterKeys],
+    parse: parseFilterInput,
+    merge: mergeCinematicFilter,
+    match: matchCinematicFilter,
+    projectPath(targetPath: string) {
+      const match = new URL(targetPath, window.location.href).pathname.match(/^\/games\/([^/]+)\/game\/scene\//);
+      if (!match) throw Error('无法识别当前工程目录');
+      const name = decodeURIComponent(match[1]);
+      if (/[\\/]/.test(name) || name === '.' || name === '..') throw Error('无法识别当前工程目录');
+      return '/games/' + name + '/game/' + projectFilterFile;
+    },
+  },
+});

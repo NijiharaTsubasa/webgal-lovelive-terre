@@ -18,7 +18,7 @@ export function useQuickFigureEditing() {
   return useSyncExternalStore(subscribe, canQuickEdit);
 }
 
-const isBeifeng = () => project === useEditorStore.getState().subPage && engine === 'beifeng';
+export const isBeifeng = () => project === useEditorStore.getState().subPage && engine === 'beifeng';
 
 export function useBeifengEngine() {
   return useSyncExternalStore(subscribe, isBeifeng);

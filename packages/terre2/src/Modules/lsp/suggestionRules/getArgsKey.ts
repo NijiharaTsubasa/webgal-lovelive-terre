@@ -4,7 +4,6 @@ import { commandType, markdown } from '../completion/commandArgs';
 export function getArgsKey(
   line: string,
   command: commandType,
-  extendedStageFeatures = false,
 ): CompletionItem[] {
   switch (command) {
     case commandType.say: {
@@ -72,7 +71,6 @@ export function getArgsKey(
         blinkKey,
         focusKey,
         blendModeKey,
-        ...(extendedStageFeatures ? [walkKey] : []),
       ];
     }
     case commandType.bgm: {
@@ -189,16 +187,6 @@ export function getArgsKey(
         parallelKey,
         durationKey,
       ];
-    }
-    case commandType.setCamera: {
-      return [whenKey, nextKey, continueKey, keepKey];
-    }
-    case commandType.setLighting: {
-      return [whenKey, nextKey, keepKey, parallelKey];
-    }
-    case commandType.setHandheld:
-    case commandType.setWind: {
-      return [whenKey, nextKey];
     }
     case commandType.setTransition: {
       return [whenKey, targetKey, enterAnimationKey, exitAnimationKey];
@@ -813,14 +801,6 @@ const focusKey: CompletionItem = {
 changeFigure:xxx.json -focus={"x":0.5,"y":0.0,"instant":false};
 \`\`\`
   `),
-};
-
-const walkKey: CompletionItem = {
-  kind: CompletionItemKind.Constant,
-  label: 'walk',
-  insertText: 'walk=',
-  detail: '走路起伏',
-  documentation: markdown('按 Y 振幅、步频、X 缩放、Y 缩放、X 位移填写，例如 `-walk=8,2.5,0,0,0`。用 `-walk=off` 停止，或用 `-walk=inherit` 沿用。'),
 };
 
 const unlocknameKey: CompletionItem = {

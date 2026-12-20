@@ -1,14 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Input, Select, Textarea,
 } from '@fluentui/react-components';
 import { t } from '@lingui/macro';
-import useSWR from 'swr';
 import { createId } from '@/utils/createId';
 import CommonOptions from './CommonOption';
 import {
   cinematicFilterPresets, matchCinematicFilter, mergeCinematicFilter, parseFilterInput, parseTransformObject,
-  pickCinematicFilter, projectFilterFile, readProjectFilters, writeProjectFilters,
+  pickCinematicFilter, projectFilterFile, projectFilterStore, loadProjectFilters, writeProjectFilters,
 } from '../utils/cinematicFilters';
 import type { CinematicFilterPreset, FilterCategory } from '../utils/cinematicFilters';
 
@@ -22,9 +21,9 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
   const project = /^\/?games\/([^/\\]+)\/game\/scene\//.exec(targetPath)?.[1] ?? '';
   // Terre's static file controller applies decodeURI after Express parses the route.
   const url = `/games/${encodeURIComponent(project.replaceAll('%', '%25'))}/game/${projectFilterFile}`;
-  const { data: saved = [], error: readError, isLoading, mutate } = useSWR(
-    project ? url : null, readProjectFilters,
-  );
+  const [saved, setSaved] = useState<CinematicFilterPreset[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [readError, setReadError] = useState('');
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [presetCategory, setPresetCategory] = useState<FilterCategory>(category);
@@ -33,6 +32,24 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    setLoaded(false);
+    setSaved([]);
+    setError('');
+    setReadError('');
+    if (!project) return;
+    const store = projectFilterStore(url);
+    const listener = (items: CinematicFilterPreset[]) => { if (!cancelled) setSaved(items); };
+    store.listeners.add(listener);
+    loadProjectFilters(url).then(() => {
+      if (!cancelled) setLoaded(true);
+    }).catch(reason => { if (!cancelled) setReadError(reason.message); });
+    return () => {
+      cancelled = true;
+      store.listeners.delete(listener);
+    };
+  }, [url, project, open]);
   const categories = { background: t`背景`, figure: t`立绘`, both: t`通用` };
   let currentFilter: ReturnType<typeof pickCinematicFilter> | undefined;
   try {
@@ -40,7 +57,7 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
   } catch {
     // Keep the original command available for correction in the script editor.
   }
-  const selected = currentFilter ? matchCinematicFilter(currentFilter, [...cinematicFilterPresets, ...saved]) : 'custom';
+  const selected = matchCinematicFilter(value, [...cinematicFilterPresets, ...saved]);
 
   const readCurrent = () => {
     if (!currentFilter) {
@@ -72,7 +89,7 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
       if (action !== 'delete' && !label) throw new Error(t`请填写预设名称`);
       const filter = action === 'delete' ? undefined : parseFilterInput(input);
       const id = action === 'new' ? `project-${createId()}` : editing;
-      await mutate(writeProjectFilters(project, url, (latest) => {
+      await writeProjectFilters(project, url, (latest) => {
         if (!filter) return latest.filter((preset) => preset.id !== id);
         if (latest.some((preset) => preset.name === label && preset.category === presetCategory && preset.id !== id)) {
           throw new Error(t`同一分类下已有这个名称，请改名或更新原预设`);
@@ -82,7 +99,7 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
         }
         const preset = { id, name: label, category: presetCategory, transform: filter };
         return action === 'new' ? [...latest, preset] : latest.map((entry) => entry.id === id ? preset : entry);
-      }), { revalidate: false });
+      });
       if (action === 'delete') {
         edit();
         setNotice(t`已删除工程预设，已套用的句子参数保持原值`);
@@ -104,13 +121,12 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
     const entries = presets.filter((preset) => preset.category === category);
     return entries.length ? <optgroup label={label}>{choice(entries)}</optgroup> : null;
   };
-  const canSave = Boolean(project) && !isLoading && !readError && !busy;
-  const projectError = readError?.message || (!project ? t`无法识别当前工程目录` : '');
+  const canSave = Boolean(project) && loaded && !readError && !busy;
+  const projectError = readError || (!project ? t`无法识别当前工程目录` : '');
   const changeOpen = (next: boolean) => {
     if (busy) return;
     if (!next) setError('');
     setOpen(next);
-    void mutate();
   };
 
   return <CommonOptions title={t`电影感滤镜`}>
@@ -130,7 +146,7 @@ export function CinematicFilterControl({ value, category, targetPath, onChange }
         }}
       >
         <option value="">{t`默认/不填入`}</option>
-        {selected === 'custom' && <option value="custom" disabled>{t`自定义（当前句子）`}</option>}
+        {selected === '__custom' && <option value="__custom" disabled>{t`自定义（当前句子）`}</option>}
         {group(t`内置 · 背景`, cinematicFilterPresets, 'background')}
         {group(t`内置 · 立绘`, cinematicFilterPresets, 'figure')}
         {group(t`本工程 · 背景`, saved, 'background')}

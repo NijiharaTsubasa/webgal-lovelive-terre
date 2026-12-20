@@ -20,50 +20,25 @@ import { getArgByKey } from '../utils/getArgByKey';
 import { EditorPreviewClient, normalizeSceneName } from '@/utils/editorPreviewClient';
 import { eventBus } from '@/utils/eventBus';
 import './setCamera.css';
-function formatCameraFigureReference(value, nameOnly = false) {
-  const reference = parseCameraSharedReference(value);
-  if (!reference) return value;
-  const { source, parts } = reference,
-    name = parts.at(-1),
-    parents = parts.slice(0, -1);
-  return nameOnly === true
-    ? name
-    : name +
-        ' · 共享 ' +
-        source.slice(0, 4) +
-        '…' +
-        source.slice(-4) +
-        (parents.length ? ' / ' + parents.join(' / ') : '');
-}
-function parseCameraSharedReference(value) {
-  if (typeof value !== 'string') return;
+function formatCameraFigureReference(value) {
+  // The independent Video+ formatter always adds the source label. Camera targets use the filename only.
+  if (typeof value !== 'string') return value;
   try {
-    let source, path;
-    const legacy = /^(?:(?:figure|background|bgm|vocal|video)\/)?__shared\/([a-f0-9]+)\/(.+)$/i.exec(value);
-    if (legacy) {
-      source = legacy[1];
-      path = legacy[2];
-    } else {
-      if (!value.includes(':')) return;
+    let path = /^(?:(?:figure|background|bgm|vocal|video)\/)?__shared\/[a-f0-9]+\/(.+)$/i.exec(value)?.[1];
+    if (!path && value.includes(':')) {
       const url = new URL(value);
-      if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', 'localhost'].includes(url.hostname)) return;
-      const match = /^\/webvideo-shared\/([a-f0-9]{32})\/([a-f0-9]{32})\/(.+)$/i.exec(url.pathname);
-      if (!match) return;
-      source = match[2];
-      path = match[3];
+      if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', 'localhost'].includes(url.hostname)) return value;
+      path = /^\/webvideo-shared\/[a-f0-9]{32}\/[a-f0-9]{32}\/(.+)$/i.exec(url.pathname)?.[1];
     }
-    return {
-      source,
-      parts: path.split('/').map((part) => {
-        try {
-          return decodeURIComponent(part);
-        } catch {
-          return part;
-        }
-      }),
-    };
+    if (!path) return value;
+    const name = path.split('/').at(-1);
+    try {
+      return decodeURIComponent(name);
+    } catch {
+      return name;
+    }
   } catch {
-    return;
+    return value;
   }
 }
 function cameraClone(value) {
@@ -546,7 +521,7 @@ function hcmPreset(key, current, actors) {
   }));
   return c;
 }
-function CameraNumber(props) {
+export function CameraNumber(props) {
   const format = (value) => String(Number(Number(value).toFixed(3)));
   const h = React.createElement,
     [text, setText] = React.useState(format(props.value)),
@@ -726,7 +701,7 @@ function CameraCard(props) {
                 : 'fig-' + position;
           if (!s.content || s.content === 'none' || getArgByKey(s, 'clear') === true) found.delete(key);
           else {
-            const label = formatCameraFigureReference(s.content, true);
+            const label = formatCameraFigureReference(s.content);
             found.set(key, { id: key, name: label === s.content ? s.content.split('/')[0] || s.content : label });
           }
         }

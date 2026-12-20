@@ -19,7 +19,7 @@ export interface CinematicFilterPreset {
   transform: Record<string, number>;
 }
 
-const writes = new Map<string, Promise<CinematicFilterPreset[]>>();
+let gate: Promise<unknown> = Promise.resolve();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -113,8 +113,7 @@ export async function saveCinematicProjectPresets(games: string, body: unknown) 
   }
 
   const path = join(directory, fileName);
-  const previous = writes.get(path) ?? Promise.resolve([]);
-  const operation = previous.catch(() => []).then(async () => {
+  const operation = gate.catch(() => {}).then(async () => {
     const current = await readPresets(path);
     const before = new Map(expected.map((item) => [item.id, item]));
     const after = new Map(proposed.map((item) => [item.id, item]));
@@ -145,10 +144,6 @@ export async function saveCinematicProjectPresets(games: string, body: unknown) 
     await replacePresets(path, presets);
     return presets;
   });
-  writes.set(path, operation);
-  try {
-    return { presets: await operation };
-  } finally {
-    if (writes.get(path) === operation) writes.delete(path);
-  }
+  gate = operation;
+  return { presets: await operation };
 }
